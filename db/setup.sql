@@ -643,22 +643,22 @@ create or replace function public.get_ranking(p_sort text default 'wins', p_limi
 returns table(rank bigint, user_id uuid, nick text, emblem text, avatar_v int, stars int, accuracy numeric, wins int, battles int, ach int, guild text, banner jsonb)
 language sql stable security definer set search_path = public as $$
   with b as (
-    select p.id, p.nick, p.emblem, p.avatar_v, public._total_stars(s) as stars,
+    select p.id, p.nick, p.emblem, p.avatar_v, coalesce(public._total_stars(s), 0) as stars,
       round(100.0 * coalesce((s.stats->>'correct')::numeric,0) / greatest(1, coalesce((s.stats->>'asked')::numeric,0)), 1) as accuracy,
       coalesce((s.stats->>'wins')::int,0) as wins, coalesce((s.stats->>'battles')::int,0) as battles,
       (select count(*)::int from public.achievements a where a.user_id = p.id) as ach,
       coalesce((s.stats->>'asked')::int,0) as asked, g.name as guild, g.banner
-    from public.profiles p join public.state s on s.user_id = p.id
+    from public.profiles p left join public.state s on s.user_id = p.id
     left join public.guild_members gm on gm.user_id = p.id left join public.guilds g on g.id = gm.guild_id
   ), r as (
     select *, row_number() over (order by
       case p_sort when 'accuracy' then case when asked >= 50 then accuracy else -1 end
                   when 'stars' then stars::numeric when 'ach' then ach::numeric else wins::numeric end desc,
-      wins desc, accuracy desc, nick) as rk
-    from b where battles > 0 or asked > 0
+      wins desc, accuracy desc, lower(nick)) as rk
+    from b
   )
   select rk, id, nick, emblem, avatar_v, stars, accuracy, wins, battles, ach, guild, banner from r
-  where rk <= greatest(1, least(p_limit, 200)) or id = auth.uid()
+  where rk <= greatest(1, least(coalesce(p_limit, 100000), 100000)) or id = auth.uid()
   order by rk
 $$;
 
@@ -794,7 +794,7 @@ language sql stable security definer set search_path = public as $$
     from b
   )
   select rk, id, name, banner, members, wins, accuracy, arts, mine from r
-  where rk <= greatest(1, least(p_limit, 200)) or mine
+  where rk <= greatest(1, least(coalesce(p_limit, 100000), 100000)) or mine
   order by rk
 $$;
 
@@ -809,6 +809,32 @@ language sql stable security definer set search_path = public as $$
   left join public.guild_members gm on gm.user_id = p.id left join public.guilds g on g.id = gm.guild_id
   where p.id = any(p_ids[1:60])
 $$;
+
+-- karta gracza (publiczne dane do podglądu z rankingu/lobby) – bez dublonów i danych logowania
+create or replace function public.get_player_card(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'id', p.id, 'nick', p.nick, 'emblem', p.emblem, 'avatar_v', p.avatar_v, 'frame', p.frame, 'bio', p.bio,
+    'since', p.created_at, 'skin', s.equip->>'map',
+    'guild', case when g.id is null then null else jsonb_build_object('id', g.id, 'name', g.name, 'banner', g.banner) end,
+    'stars', coalesce(public._total_stars(s), 0),
+    'stats', jsonb_build_object(
+      'wins', coalesce((s.stats->>'wins')::int,0), 'battles', coalesce((s.stats->>'battles')::int,0),
+      'asked', coalesce((s.stats->>'asked')::int,0), 'correct', coalesce((s.stats->>'correct')::int,0),
+      'bosses', coalesce((s.stats->>'bosses')::int,0), 'sunk', coalesce((s.stats->>'sunk')::int,0),
+      'quizzes', coalesce((s.stats->>'quizzes')::int,0), 'golden', coalesce((s.stats->>'golden')::int,0),
+      'flawless', coalesce((s.stats->>'flawless')::int,0), 'best_streak', coalesce((s.stats->>'best_streak')::int,0)),
+    'ach', coalesce((select jsonb_agg(a.key order by a.at) from public.achievements a where a.user_id = p.id), '[]'::jsonb),
+    'camps', coalesce((select jsonb_agg(jsonb_build_object('c', cn.campaign, 'subject', cn.subject,
+        'done', (select count(*) from jsonb_object_keys(coalesce(s.nauka->cn.campaign->'stars', '{}'::jsonb))),
+        'total', (select count(*) from public.cat_levels l where l.campaign = 'nauka:' || cn.campaign)) order by cn.campaign)
+      from public.cat_nauka cn), '[]'::jsonb),
+    'rank', (select r.rank from public.get_ranking('wins', 100000) r where r.user_id = p.id))
+  from public.profiles p left join public.state s on s.user_id = p.id
+  left join public.guild_members gm on gm.user_id = p.id left join public.guilds g on g.id = gm.guild_id
+  where p.id = p_id
+$$;
+grant execute on function public.get_player_card(uuid) to anon, authenticated;
 
 create or replace function public.get_frames() returns table(id uuid, frame text)
 language sql stable security definer set search_path = public as $$
