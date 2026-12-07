@@ -328,7 +328,7 @@ body.boardmode #app{position:fixed;left:0;right:0;top:var(--hdr,0);bottom:0;z-in
 .por.emb{display:inline-block;overflow:hidden;border-radius:50%/40%;box-shadow:0 0 0 1px #3a2a0c,0 0 0 3px #c9973a,0 2px 6px #0007}.por.emb svg{width:100%;height:100%;display:block}
 .mn.n-hisz .por,.mn.n-port .por{box-shadow:0 0 0 1px #3a2a0c,0 0 0 3px #c8962f,0 0 0 4px #8e1f1f}.mn.n-fran .por{box-shadow:0 0 0 1px #0c1a3a,0 0 0 3px #3a5a9a,0 0 0 4px #d4a640}.mn.n-hol .por{box-shadow:0 0 0 1px #000,0 0 0 3px #2a1e14,0 0 0 4px #b8733a}.mn.n-chi .por{box-shadow:0 0 0 1px #3a0806,0 0 0 3px #c0301e,0 0 0 4px #e0b040}.mn.n-jap .por{box-shadow:0 0 0 1px #000,0 0 0 3px #1a1212,0 0 0 4px #c0301e}.mn.n-osm .por{box-shadow:0 0 0 1px #0a2a12,0 0 0 3px #2a7a4a,0 0 0 4px #e0b040}.mn.n-wen .por{box-shadow:0 0 0 1px #3a0806,0 0 0 3px #a8281a,0 0 0 4px #e0b040}.mn.n-szw .por{box-shadow:0 0 0 1px #0c2048,0 0 0 3px #2c5a9a,0 0 0 4px #e0b830}
 .esq .mkin{width:84px}.esq .mship{display:block;width:84px;aspect-ratio:4/1;position:relative;margin-top:10px}.esq .por{box-shadow:0 0 0 1px #3a2a0c,0 0 10px 3px #ff9a5acc}
-.roster{display:grid;gap:8px;margin:12px 0}.rmem{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line)}.rmem.on{border-color:var(--ink);background:color-mix(in srgb,var(--card) 70%,#c9a46a)}
+.roster{display:grid;gap:8px;margin:12px 0}.rmem{display:flex;gap:10px;align-items:center;padding:6px 8px;border:1px solid var(--line);width:100%;text-align:left;font:inherit;color:inherit;background:none;cursor:pointer;transition:background .15s,border-color .15s}.rmem:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}.rmem:focus-visible{outline:2px solid var(--gold);outline-offset:1px}.rmem.lk{opacity:.72}.rmem.on{border-color:var(--ink);background:color-mix(in srgb,var(--card) 70%,#c9a46a)}
 .ttext li.sub{margin-left:22px;list-style:circle}.ttext .mblock{margin:10px 0;overflow-x:auto}.ttext h4{font:600 17px Cinzel,serif;margin:14px 0 6px}
 .reward{display:flex;gap:14px;align-items:center;border:1px solid var(--ink);padding:10px;margin:10px 0}.reward .skprev{width:140px;flex:none}
 .hpanel .foeline .lno{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -454,6 +454,34 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 .fsl::after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px #0005;transition:transform .2s}
 .fswitch input:checked+.fsl{background:var(--gold)}.fswitch input:checked+.fsl::after{transform:translateX(18px)}.fswitch input:focus-visible+.fsl{outline:2px solid var(--gold);outline-offset:2px}
 .fbox{margin-top:8px;padding:10px 14px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card));font-size:17px;overflow-x:auto}
+.fwrap .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+.calcbtn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px;border:1px solid var(--gold);border-radius:18px;background:color-mix(in srgb,var(--gold) 12%,var(--card));color:var(--ink);font:600 13px Cinzel,Georgia,serif;letter-spacing:.04em;cursor:pointer}
+.calcbtn[aria-pressed=true]{background:var(--gold);color:#fff8e6}.calcbtn svg{width:18px;height:18px}
+.pcalc{position:fixed;z-index:45;right:22px;top:max(190px,calc(50vh - 230px));width:268px;padding:14px 14px 16px;border-radius:14px;color:#f4e6c2;
+ background:radial-gradient(120% 80% at 30% 0%,#6b4423 0%,#4a2d16 55%,#33200f 100%);border:3px solid #b48a35;
+ box-shadow:0 0 0 1px #2a1808,inset 0 0 0 1px #e2c27a55,inset 0 0 24px #0008,0 14px 34px #0007;font-family:Cinzel,Georgia,serif;user-select:none;touch-action:manipulation}
+.pcalc[hidden]{display:none}
+body.calcon .modal{padding-right:310px}
+.pcalc::before{content:'';position:absolute;inset:0;border-radius:11px;pointer-events:none;opacity:.22;background:repeating-linear-gradient(92deg,#0000 0 7px,#0006 7px 8px,#0000 8px 19px,#fff2 19px 20px)}
+.pcalc .pch{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 10px;font:400 21px/1 'Pirata One',Cinzel,serif;color:#f1cf7a;text-shadow:0 2px 0 #0008}
+.pcalc .pch svg{width:24px;height:24px;flex:none}.pcalc .pcx{margin-left:auto;width:30px;height:30px;border-radius:50%;border:1px solid #b48a35;background:#2a1808;color:#f1cf7a;font:700 16px/1 Georgia;cursor:pointer}
+.pcalc .pcd{position:relative;padding:8px 10px 6px;margin-bottom:12px;border-radius:6px;color:#2a1a0c;
+ background:linear-gradient(#f3e5c2,#e6d09c);box-shadow:inset 0 2px 6px #6b442388,0 0 0 2px #2a1808;}
+.pcalc .pce{display:block;width:100%;border:0;background:none;padding:0;font:600 17px/1.3 ui-monospace,Menlo,Consolas,monospace;color:#2a1a0c;text-align:right;outline:none;caret-color:#8c3a12}
+.pcalc .pcr{min-height:28px;text-align:right;font:400 26px/1.1 'Pirata One',Cinzel,serif;color:#5a1d0c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcalc .pcr.err{font-size:16px;color:#8c3a12;padding-top:6px}
+.pcalc .pck{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pcalc .pck button{height:40px;border-radius:8px;cursor:pointer;font:700 16px/1 Georgia,serif;color:#2a1808;border:1px solid #2a1808;
+ background:radial-gradient(circle at 35% 25%,#fbe7ac,#d6ae58 55%,#9c7426);box-shadow:inset 0 -2px 0 #6b4a14,0 2px 0 #1a0e05}
+.pcalc .pck button:active{transform:translateY(2px);box-shadow:inset 0 -1px 0 #6b4a14}
+.pcalc .pck .op{background:radial-gradient(circle at 35% 25%,#e7ddd0,#b9ab97 55%,#7d6f5c)}
+.pcalc .pck .fn{font-size:14px;background:radial-gradient(circle at 35% 25%,#d9b48c,#a8723f 55%,#6e4320);color:#fff2da;text-shadow:0 1px 0 #0008}
+.pcalc .pck .cl{background:radial-gradient(circle at 35% 25%,#e9a08a,#b5432a 55%,#6e1d10);color:#fff2da;text-shadow:0 1px 0 #0008}
+.pcalc .pck .eq{grid-column:1/-1;height:42px;font:400 22px/1 'Pirata One',serif;background:radial-gradient(circle at 35% 25%,#c9e0b0,#5f8a3a 55%,#2f4a1a);color:#fff8e6;text-shadow:0 1px 0 #0008}
+.pcalc .pch2{position:relative;margin-top:10px;font-size:12px;color:#e2c27a;opacity:.85;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcalc .pch2 b{cursor:pointer;font-weight:600;text-decoration:underline dotted}
+@media (max-width:1100px){.pcalc{left:0;right:0;top:auto;bottom:0;width:auto;max-width:440px;margin:0 auto;border-radius:16px 16px 0 0;border-bottom:0;padding:8px 10px max(8px,env(safe-area-inset-bottom))}.pcalc .pch{font-size:17px;margin-bottom:6px}.pcalc .pcx{width:26px;height:26px}.pcalc .pcd{display:flex;align-items:baseline;gap:8px;padding:5px 8px;margin-bottom:7px}.pcalc .pce{flex:1;min-width:0}.pcalc .pcr{min-height:0;font-size:19px;flex:none;max-width:45%}.pcalc .pck{gap:5px}.pcalc .pck button{height:36px}.pcalc .pck .eq{height:36px}.pcalc .pch2{margin-top:5px;min-height:0}body.calcon{padding-bottom:340px}body.calcon .modal{padding-right:16px;padding-bottom:340px;place-items:start center}}
+
 .gbtn .banner.mini{margin:-6px 8px -6px -4px}.banner{display:block;flex:none;overflow:visible}.banner.mini{display:inline-block;vertical-align:middle}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-bottom:20px}
 .bned{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin:4px 0 8px}.bnprev{position:sticky;top:12px;padding:10px 14px 4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card));border:1px solid var(--line)}
@@ -697,6 +725,55 @@ const FORM={
  fxret:'$R=\\frac{V_1\\cdot S_1}{X}-1$ ($V_1$ – wartość w walucie na koniec, $S_1$ – kurs na koniec, $X$ – zainwestowane PLN)',
  chf:'$K=\\frac{C\\,(1+i)\\cdot S_1}{C\\cdot S_0}-1$ (spłata w PLN względem otrzymanej kwoty w PLN)'};
 /* wzory: przecinek dziesiętny w KaTeX bez spacji */
+
+/* ===== Liczydło kwatermistrza (kalkulator przy obliczeniówkach) ===== */
+const CALCICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="7" y="5.5" width="10" height="4" rx="1" fill="currentColor"/><g fill="currentColor"><circle cx="8.5" cy="13" r="1.2"/><circle cx="12" cy="13" r="1.2"/><circle cx="15.5" cy="13" r="1.2"/><circle cx="8.5" cy="17" r="1.2"/><circle cx="12" cy="17" r="1.2"/><circle cx="15.5" cy="17" r="1.2"/></g></svg>';
+function calcEval(src,ans){
+ const t=String(src).replace(/\s+/g,'').replace(/×|\*/g,'*').replace(/÷|:/g,'/').replace(/−/g,'-').replace(/,/g,'.').replace(/π/g,'p');
+ let i=0;const peek=()=>t[i],err=()=>{throw new Error('x')};
+ const atomStart=c=>c&&(/[\d.(√lp]/.test(c)||t.startsWith('ANS',i)||t.startsWith('e',i));
+ function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=t[i++];const r=term();v=o==='+'?v+r:v-r}return v}
+ function term(){let v=unary();for(;;){const c=peek();if(c==='*'||c==='/'){i++;const r=unary();v=c==='*'?v*r:v/r}else if(atomStart(c)&&c!=='.'){v*=unary()}else return v}}
+ function unary(){if(peek()==='-'){i++;return -unary()}if(peek()==='+'){i++;return unary()}return power()}
+ function power(){let b=post();if(peek()==='^'){i++;const e=unary();return Math.pow(b,e)}return b}
+ function post(){let v=atom();while(peek()==='%'){i++;v/=100}return v}
+ function atom(){const c=peek();
+  if(c==='('){i++;const v=expr();if(peek()===')')i++;return v}
+  if(c==='√'){i++;return Math.sqrt(post())}
+  if(t.startsWith('ln',i)){i+=2;return Math.log(post())}
+  if(t.startsWith('ANS',i)){i+=3;return ans||0}
+  if(c==='p'){i++;return Math.PI}
+  if(c==='e'){i++;return Math.E}
+  const m=/^(\d+\.?\d*|\.\d+)/.exec(t.slice(i));if(!m)err();i+=m[0].length;return parseFloat(m[0])}
+ if(!t)return null;const v=expr();if(i<t.length)err();if(!isFinite(v))throw new Error('inf');return v}
+const calcFmt=v=>{if(v==null)return '';const a=Math.abs(v);let s=a!==0&&(a<1e-6||a>=1e12)?v.toExponential(6):String(+v.toPrecision(10));return s.replace('.',',')};
+const Calc={el:null,host:null,ans:0,hist:[],
+ build(){if(this.el)return;const d=document.createElement('div');d.className='pcalc';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','Kalkulator');
+  const K=[['C','cl'],['⌫','cl'],['(','op'],[')','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['^','fn'],['4'],['5'],['6'],['−','op'],['√','fn'],['1'],['2'],['3'],['+','op'],['ln','fn'],['0'],[','],['%','fn'],['1/x','fn'],['ANS','fn'],['=','eq']];
+  d.innerHTML=`<div class="pch">${CALCICO}<span>Liczydło kwatermistrza</span><button class="pcx" aria-label="Zamknij kalkulator">×</button></div><div class="pcd"><input class="pce" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Działanie"><div class="pcr" aria-live="polite"></div></div><div class="pck">${K.map(([k,c])=>`<button type="button" data-k="${k}"${c?` class="${c}"`:''}>${k}</button>`).join('')}</div><div class="pch2"></div>`;
+  document.body.appendChild(d);this.el=d;this.inp=d.querySelector('.pce');this.out=d.querySelector('.pcr');this.h2=d.querySelector('.pch2');
+  d.querySelector('.pcx').onclick=()=>this.toggle(false);
+  d.querySelector('.pck').addEventListener('pointerdown',ev=>{const b=ev.target.closest('button');if(!b)return;ev.preventDefault();this.key(b.dataset.k)});
+  d.querySelector('.pck').addEventListener('click',ev=>{if(ev.detail===0){const b=ev.target.closest('button');if(b)this.key(b.dataset.k)}});
+  this.inp.addEventListener('input',()=>this.preview());
+  this.inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();this.key('=')}else if(ev.key==='Escape'){this.toggle(false)}});
+  this.h2.addEventListener('click',ev=>{const b=ev.target.closest('b');if(b)this.ins(b.dataset.v)})},
+ ins(x){const n=this.inp,a=n.selectionStart??n.value.length,b=n.selectionEnd??a;n.value=n.value.slice(0,a)+x+n.value.slice(b);const p=a+x.length;try{n.setSelectionRange(p,p)}catch(e){}this.preview()},
+ key(k){const n=this.inp;
+  if(k==='C'){n.value='';this.preview();return}
+  if(k==='⌫'){const a=n.selectionStart??n.value.length,b=n.selectionEnd??a;if(a!==b)n.value=n.value.slice(0,a)+n.value.slice(b);else if(a>0){const back=/(ln\(|√\(|ANS)$/.exec(n.value.slice(0,a));const L=back?back[0].length:1;n.value=n.value.slice(0,a-L)+n.value.slice(a);try{n.setSelectionRange(a-L,a-L)}catch(e){}}this.preview();return}
+  if(k==='='){let v;try{v=calcEval(n.value,this.ans)}catch(e){this.out.textContent='Arr! Błędne działanie';this.out.classList.add('err');return}if(v==null)return;
+   this.ans=v;this.hist=[{e:n.value,v},...this.hist].slice(0,3);n.value=calcFmt(v).replace(/\s/g,'');this.out.textContent='';this.drawHist();return}
+  if(k==='1/x'){n.value=n.value?`1/(${n.value})`:'1/(';this.preview();return}
+  if(k==='√'||k==='ln'){this.ins(k+'(');return}
+  this.ins(k)},
+ preview(){let v;this.out.classList.remove('err');try{v=calcEval(this.inp.value,this.ans)}catch(e){this.out.textContent='';return}this.out.textContent=v==null?'':'= '+calcFmt(v)},
+ drawHist(){this.h2.innerHTML=this.hist.length?'Ostatnie: '+this.hist.map(h=>`<b data-v="${esc(calcFmt(h.v))}" title="${esc(h.e)}">${esc(calcFmt(h.v))}</b>`).join(' · '):''},
+ btn(){return this.host&&this.host.querySelector('.calcbtn')},
+ toggle(on){this.build();if(on==null)on=this.el.hidden;store.calc=!!on;save();this.el.hidden=!on||!this.host;document.body.classList.toggle('calcon',!this.el.hidden);const b=this.btn();if(b)b.setAttribute('aria-pressed',String(!!on));if(on&&this.host&&matchMedia('(pointer:fine)').matches)setTimeout(()=>this.inp.focus({preventScroll:true}),0)},
+ attach(el){this.build();this.host=el;const b=this.btn();if(b){b.onclick=()=>this.toggle();b.setAttribute('aria-pressed',String(!!store.calc))}this.el.hidden=!store.calc;document.body.classList.toggle('calcon',!this.el.hidden);
+  if(!this.iv)this.iv=setInterval(()=>{if(this.host&&(!document.contains(this.host)||!this.host.querySelector('.calcbtn')||!this.host.getClientRects().length))this.detach()},300)},
+ detach(){this.host=null;if(this.el)this.el.hidden=true;document.body.classList.remove('calcon');clearInterval(this.iv);this.iv=null}};
 const fixMath=t=>typeof t==='string'?t.replace(/\$([^$]+)\$/g,m=>m.replace(/(\d),(\d)/g,'$1{,}$2')):t;
 function loadKatex(){if(window.__ktx)return;window.__ktx=1;const l=document.createElement('link');l.rel='stylesheet';l.href='katex/katex.css';document.head.appendChild(l);const sc=document.createElement('script');sc.src='katex/katex.js';sc.async=true;sc.onload=()=>{const q=window.__mathQ||[];window.__mathQ=[];q.forEach(f=>f())};document.head.appendChild(sc)}
 function renderMath(el){if(!el)return;const go=()=>{if(!document.contains(el))return;try{window.renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}};if(window.renderMathInElement)go();else{(window.__mathQ=window.__mathQ||[]).push(go);loadKatex()}}
@@ -960,9 +1037,9 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&hubMenu.open&&$('#cmp'))hu
 /* ===== Pytanie (wspólne) ===== */
 function ask(el,pq,meta,nextLabel,done,progress,opt={}){
  let picked=new Set(),locked=false,tick=null,gold=!!opt.golden,gt=null;el.classList.toggle('golden',gold);
- el.innerHTML=`${gold?'<div class="gq"><span class="gtag"><span class="coin"></span> Złote pytanie · +20 dublonów · <b class="gs">15</b> s</span><div class="gbar"><i></i></div></div>':''}${progress!=null?`<div class="prog"><i style="width:${progress}%"></i></div>`:''}${opt.limit?`<div class="tbar"><i></i></div>`:''}<p class="qmeta">${esc(meta)}${pq.multi?' · wielokrotny wybór':''}</p><h2 class="qtext">${esc(pq.q)}</h2>${pq.gen&&FORM[pq.gen]?`<div class="fwrap"><label class="fswitch"><input type="checkbox" class="fsw"${store.fshow?' checked':''}><span class="fsl" aria-hidden="true"></span>Pokaż wzór</label><div class="fbox"${store.fshow?'':' hidden'}>${esc(FORM[pq.gen].replace(/\$([^$]+)\$/g,(m,x)=>'$\\displaystyle '+x+'$'))}</div></div>`:''}${pq.inv?'<p class="inv">Wskaż odpowiedź <b>BŁĘDNĄ</b> — poprawna to pułapka.</p>':''}
+ el.innerHTML=`${gold?'<div class="gq"><span class="gtag"><span class="coin"></span> Złote pytanie · +20 dublonów · <b class="gs">15</b> s</span><div class="gbar"><i></i></div></div>':''}${progress!=null?`<div class="prog"><i style="width:${progress}%"></i></div>`:''}${opt.limit?`<div class="tbar"><i></i></div>`:''}<p class="qmeta">${esc(meta)}${pq.multi?' · wielokrotny wybór':''}</p><h2 class="qtext">${esc(pq.q)}</h2>${pq.gen&&FORM[pq.gen]?`<div class="fwrap"><div class="fbar"><label class="fswitch"><input type="checkbox" class="fsw"${store.fshow?' checked':''}><span class="fsl" aria-hidden="true"></span>Pokaż wzór</label><button type="button" class="calcbtn" aria-pressed="false">${CALCICO}Kalkulator</button></div><div class="fbox"${store.fshow?'':' hidden'}>${esc(FORM[pq.gen].replace(/\$([^$]+)\$/g,(m,x)=>'$\\displaystyle '+x+'$'))}</div></div>`:''}${pq.inv?'<p class="inv">Wskaż odpowiedź <b>BŁĘDNĄ</b> — poprawna to pułapka.</p>':''}
  <div class="opts">${pq.opts.map((o,i)=>`<button class="opt" data-i="${i}"${TESTMODE&&!!o.ok!==!!pq.inv?' data-ok="1"':''}><span class="k">${'ABCDEFGH'[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div><div class="qfoot"></div>`;
- renderMath(el);const fsw=el.querySelector('.fsw');if(fsw)fsw.onchange=()=>{store.fshow=fsw.checked;save();el.querySelector('.fbox').hidden=!fsw.checked};const foot=el.querySelector('.qfoot'),btns=[...el.querySelectorAll('.opt')];
+ renderMath(el);if(el.querySelector('.calcbtn'))Calc.attach(el);else Calc.detach();const fsw=el.querySelector('.fsw');if(fsw)fsw.onchange=()=>{store.fshow=fsw.checked;save();el.querySelector('.fbox').hidden=!fsw.checked};const foot=el.querySelector('.qfoot'),btns=[...el.querySelectorAll('.opt')];
  const chkBtn=()=>{foot.innerHTML=`<span class="note">Zaznacz wszystkie poprawne</span><button class="btn pri" ${picked.size?'':'disabled'}>Sprawdź</button>`;foot.querySelector('button').onclick=()=>check()};
  const check=(timeout)=>{
   if(locked)return;locked=true;clearInterval(tick);clearInterval(gt);
@@ -2087,20 +2164,21 @@ function mdText(t){
   else if(/^\u0000\d+\u0000$/.test(l))out.push(`<div class="mblock">${l}</div>`);else out.push(`<p>${inl(l)}</p>`)});
  close();return out.join('').replace(/\u0000(\d+)\u0000/g,(_,i)=>esc(M[+i]));
 }
-function topicPage(s,e,g,i){
+function topicPage(s,e,g,i,keep){
  const r=rec(s.id+'/'+e.id),sp=specFor(s,e,r,'nauka'),G=sp.groups[g];if(!G||G.kind!=='ch')return exam(s,e);
  if(!sp.prog.read[g])Acc.call('mark_read',{p_exam:s.id+'/'+e.id,p_group:g});sp.prog.read[g]=1;save();
  const ids=sp.list.map((L,k)=>L.act===g+1?k:-1).filter(k=>k>=0),L=sp.list[i!=null&&ids.includes(i)?i:ids[0]],li=sp.list.indexOf(L);
  crumbs([[s.name,'s-'+s.id],[e.name,'e-'+s.id+'-'+e.id],[G.c.title]]);const PT=!L.boss&&L.pj!=null?partText(G.c,L.pj):null;
  app.innerHTML=`<article class="tpage patch"><p class="lno" style="margin:0">${esc(sp.actName(g+1))}</p>
- <div class="roster">${ids.map(k=>{const X=sp.list[k];return `<div class="rmem${X===L?' on':''}">${portrait(X.p,40,X.nat,X.n)}<div><b>${X.boss?(X.final?'Finał':'Boss'):'Kapitan'}</b> · ${esc(X.n)}<br><span class="note">${esc(X.boss?'pyta z całego rozdziału':X.t)} · ${X.qs.length} pyt.</span></div></div>`}).join('')}</div>
+ <div class="roster">${ids.map(k=>{const X=sp.list[k],lk=!(k<sp.prog.unl);return `<button type="button" class="rmem${X===L?' on':''}${lk?' lk':''}" data-k="${k}" aria-pressed="${X===L}">${portrait(X.p,40,X.nat,X.n)}<div><b>${X.boss?(X.final?'Finał':'Boss'):'Kapitan'}</b> · ${esc(X.n)}<br><span class="note">${esc(X.boss?'pyta z całego rozdziału':X.t)} · ${X.qs.length} pyt.${lk?' · 🔒 zablokowany':''}</span></div></button>`}).join('')}</div>
  ${PT?`<p class="tpart"><b>Kapitan ${esc(L.n)} pyta tylko z tego fragmentu:</b> ${esc(L.t)}. Boss na końcu rejsu pyta z całego rozdziału.</p>`:L.boss?'<p class="tpart"><b>Boss pyta z całego rozdziału</b> — oto cały tekst.</p>':''}
  <div class="ttext">${mdText(PT||G.c.text)}</div>${PT?'<button class="btn" id="tall">Pokaż cały rozdział</button>':''}
- <div class="btns"><button class="btn pri" id="tgo">Do bitwy: ${esc(L.n)}</button><a class="btn" href="#e-${s.id}-${e.id}">Wróć na mapę</a></div></article>`;
+ <div class="btns"><button class="btn pri" id="tgo"${li<sp.prog.unl?'':' disabled title="Najpierw pokonaj poprzednich kapitanów"'}>${li<sp.prog.unl?'Do bitwy: '+esc(L.n):'🔒 '+esc(L.n)+' — pokonaj poprzednich'}</button><a class="btn" href="#e-${s.id}-${e.id}">Wróć na mapę</a></div></article>`;
  renderMath(app);
  if($('#tall'))$('#tall').onclick=()=>{$('.ttext').innerHTML=mdText(G.c.text);renderMath(app);$('#tall').remove();const tp=$('.tpart');if(tp)tp.innerHTML='<b>Cały rozdział</b> — kapitan '+esc(L.n)+' pyta tylko z części: '+esc(L.t)+'.'};
  $('#tgo').onclick=()=>{r.mode='ships';r.cm='nauka';save();boardMode(true);naukaGo(s,e,r,li)};
- window.scrollTo({top:0});
+ app.querySelectorAll('.rmem').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(k===li)return;const y=scrollY;try{history.replaceState(null,'',`#t-${s.id}-${e.id}-${g}-${k}`)}catch(x){}topicPage(s,e,g,k,true);window.scrollTo({top:y})});
+ if(!keep)window.scrollTo({top:0});
 }
 
 /* ----- Łupienie: złoto, skrzynie, sklep ze skinami ----- */
@@ -2886,7 +2964,7 @@ function sbxBar(){let b=$('#sbxbar');if(!ACC.sandbox){if(b)b.remove();return}
  $('#sbxt').onclick=()=>{const h=location.hash.slice(1).split('-');let s=null,e=null;if(h[0]==='e'){const f=find(h[1],h[2]);s=f.s;e=f.e}devMenu(s,e,s&&e?rec(s.id+'/'+e.id):null,()=>{campZoom=null;route()})};
  $('#sbxo').onclick=()=>Acc.setSandbox(false)}
 function route(){
- clearTimeout(timer);KEY=null;$('#modal').hidden=true;clearWorld();boardMode(false);if(STAGE){STAGE.locked=false;STAGE.el.classList.remove('battling');STAGE.onResize=null;STAGE.onTap=null;STAGE.follow=null;clearBattleTile()}
+ clearTimeout(timer);KEY=null;Calc.detach();$('#modal').hidden=true;clearWorld();boardMode(false);if(STAGE){STAGE.locked=false;STAGE.el.classList.remove('battling');STAGE.onResize=null;STAGE.onTap=null;STAGE.follow=null;clearBattleTile()}
  const h=location.hash.slice(1).split('-');document.body.classList.toggle('compact',h[0]==='e'||h[0]==='t');sbxBar();
  if(h[0]==='e'){const {s,e}=find(h[1],h[2]);if(e)return exam(s,e)}
  if(h[0]==='t'){const {s,e}=find(h[1],h[2]);if(e)return topicPage(s,e,+h[3],h[4]!=null?+h[4]:null)}
