@@ -110,17 +110,17 @@ grant select on public.profiles, public.state, public.battles, public.quizzes, p
 grant select, insert, update, delete on public.sandbox to authenticated;
 
 drop policy if exists profiles_read on public.profiles;
-create policy profiles_read on public.profiles for select to authenticated using (id = auth.uid());
+create policy profiles_read on public.profiles for select to authenticated using (id = (select auth.uid()));
 drop policy if exists state_own on public.state;
-create policy state_own on public.state for select to authenticated using (user_id = auth.uid());
+create policy state_own on public.state for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists battles_own on public.battles;
-create policy battles_own on public.battles for select to authenticated using (user_id = auth.uid());
+create policy battles_own on public.battles for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists quizzes_own on public.quizzes;
-create policy quizzes_own on public.quizzes for select to authenticated using (user_id = auth.uid());
+create policy quizzes_own on public.quizzes for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists ach_own on public.achievements;
-create policy ach_own on public.achievements for select to authenticated using (user_id = auth.uid());
+create policy ach_own on public.achievements for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists sandbox_own on public.sandbox;
-create policy sandbox_own on public.sandbox for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy sandbox_own on public.sandbox for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 do $$ declare t text; begin
   foreach t in array array['cat_levels','cat_nauka','cat_quiz','cat_skins','cat_ach'] loop
     execute format('drop policy if exists %I on public.%I', t||'_read', t);
@@ -141,17 +141,17 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
 
 -- ---------- Pomocnicze ----------
-create or replace function public._me() returns uuid language plpgsql stable as $$
+create or replace function public._me() returns uuid language plpgsql stable set search_path = public as $$
 declare u uuid := auth.uid(); begin
   if u is null then raise exception 'not_authenticated' using errcode = '28000'; end if;
   return u;
 end $$;
 
-create or replace function public.loot_gold(s int) returns int language sql immutable as $$ select 6 + 3*s $$;
-create or replace function public.stars_for(lost numeric, acc numeric) returns int language sql immutable as $$
+create or replace function public.loot_gold(s int) returns int language sql immutable set search_path = public as $$ select 6 + 3*s $$;
+create or replace function public.stars_for(lost numeric, acc numeric) returns int language sql immutable set search_path = public as $$
   select greatest(1, 3 - (lost > .15)::int - (lost > .45)::int - (acc < .9)::int - (acc < .7)::int) $$;
 
-create or replace function public._total_stars(st public.state) returns int language sql stable as $$
+create or replace function public._total_stars(st public.state) returns int language sql stable set search_path = public as $$
   select coalesce((select sum(v::int) from jsonb_each_text(st.loot->'stars') as e(k,v)),0)
        + coalesce((select sum(v::int) from jsonb_each(st.nauka) as c(ck,cv), jsonb_each_text(c.cv->'stars') as e(k,v)),0)
 $$;
@@ -165,12 +165,12 @@ create or replace function public._state_json(u uuid) returns jsonb language sql
   from public.state s where s.user_id = u
 $$;
 
-create or replace function public._stat_add(st jsonb, k text, v numeric) returns jsonb language sql immutable as $$
+create or replace function public._stat_add(st jsonb, k text, v numeric) returns jsonb language sql immutable set search_path = public as $$
   select jsonb_set(coalesce(st,'{}'::jsonb), array[k], to_jsonb(coalesce((st->>k)::numeric,0) + v), true) $$;
-create or replace function public._stat_max(st jsonb, k text, v numeric) returns jsonb language sql immutable as $$
+create or replace function public._stat_max(st jsonb, k text, v numeric) returns jsonb language sql immutable set search_path = public as $$
   select jsonb_set(coalesce(st,'{}'::jsonb), array[k], to_jsonb(greatest(coalesce((st->>k)::numeric,0), v)), true) $$;
 
-create or replace function public._nauka_obj(n jsonb, c text) returns jsonb language sql immutable as $$
+create or replace function public._nauka_obj(n jsonb, c text) returns jsonb language sql immutable set search_path = public as $$
   select coalesce(n->c, '{}'::jsonb) || jsonb_build_object(
     'unl', coalesce((n->c->>'unl')::int, 1),
     'stars', coalesce(n->c->'stars', '{}'::jsonb),
@@ -578,9 +578,9 @@ do $$ begin
     execute 'drop policy if exists "avatars_update_own" on storage.objects';
     execute 'drop policy if exists "avatars_delete_own" on storage.objects';
     execute $p$create policy "avatars_read" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars')$p$;
-    execute $p$create policy "avatars_insert_own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and name = auth.uid()::text || '.jpg')$p$;
-    execute $p$create policy "avatars_update_own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and name = auth.uid()::text || '.jpg')$p$;
-    execute $p$create policy "avatars_delete_own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and name = auth.uid()::text || '.jpg')$p$;
+    execute $p$create policy "avatars_insert_own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg')$p$;
+    execute $p$create policy "avatars_update_own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg')$p$;
+    execute $p$create policy "avatars_delete_own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and name = (select auth.uid())::text || '.jpg')$p$;
   end if;
 exception when others then
   raise notice 'Zdjęcia profilowe: nie udało się ustawić Storage (%). Reszta gry działa.', sqlerrm;
