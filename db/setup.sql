@@ -34,7 +34,8 @@ create table if not exists public.profiles(
   nick_changed_at timestamptz
 );
 create unique index if not exists profiles_login_uq on public.profiles(lower(login));
-alter table public.profiles add column if not exists frame text;  -- specjalna ramka awatara (nadaje admin), np. 'chi-dark'
+alter table public.profiles add column if not exists frame text;
+alter table public.profiles add column if not exists bio text;  -- specjalna ramka awatara (nadaje admin), np. 'chi-dark'
 create unique index if not exists profiles_nick_uq on public.profiles(lower(nick));
 
 create table if not exists public.state(
@@ -102,6 +103,7 @@ create table if not exists public.guilds(
 );
 create unique index if not exists guilds_name_uq on public.guilds(lower(name));
 create unique index if not exists guilds_code_uq on public.guilds(code);
+alter table public.guilds add column if not exists bio text;
 create table if not exists public.guild_members(
   user_id uuid primary key references public.profiles(id) on delete cascade,
   guild_id uuid not null references public.guilds(id) on delete cascade,
@@ -329,7 +331,7 @@ begin
   end if;
   insert into public.state(user_id) values (u) on conflict do nothing;
   return jsonb_build_object('profile', jsonb_build_object('id', p.id, 'login', p.login, 'nick', p.nick, 'emblem', p.emblem,
-           'avatar_v', p.avatar_v, 'is_admin', p.is_admin, 'nick_changed_at', p.nick_changed_at),
+           'avatar_v', p.avatar_v, 'is_admin', p.is_admin, 'nick_changed_at', p.nick_changed_at, 'bio', p.bio),
          'state', public._state_json(u), 'server_time', now(),
          'guild', (select jsonb_build_object('id', g.id, 'name', g.name, 'banner', g.banner, 'leader', g.leader = u)
                    from public.guild_members m join public.guilds g on g.id = m.guild_id where m.user_id = u));
@@ -672,7 +674,7 @@ create or replace function public._gname_ok(n text) returns boolean language sql
   select char_length(n) between 3 and 24 and n ~ '^[[:alnum:]ĄĆĘŁŃÓŚŹŻąćęłńóśźż][[:alnum:]ĄĆĘŁŃÓŚŹŻąćęłńóśźż _.''-]*$' $$;
 
 create or replace function public._guild_json(g uuid, me uuid) returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', gg.id, 'name', gg.name, 'banner', gg.banner, 'leader', gg.leader, 'stats', gg.stats, 'created_at', gg.created_at,
+  select jsonb_build_object('id', gg.id, 'name', gg.name, 'banner', gg.banner, 'leader', gg.leader, 'stats', gg.stats, 'created_at', gg.created_at, 'bio', gg.bio,
     'code', case when exists(select 1 from public.guild_members x where x.guild_id = gg.id and x.user_id = me) then gg.code end,
     'members', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nick', p.nick, 'emblem', p.emblem, 'avatar_v', p.avatar_v, 'joined_at', m.joined_at,
          'wins', coalesce((s.stats->>'wins')::int, 0), 'asked', coalesce((s.stats->>'asked')::int, 0), 'correct', coalesce((s.stats->>'correct')::int, 0))
@@ -801,6 +803,30 @@ create or replace function public.get_frames() returns table(id uuid, frame text
 language sql stable security definer set search_path = public as $$
   select p.id, p.frame from public.profiles p where p.frame is not null $$;
 
+
+-- bio (do 200 znaków): profil gracza i gildia (gildię edytuje kapitan)
+create or replace function public._bio_clean(t text) returns text language sql immutable set search_path = public as $$
+  select nullif(btrim(left(regexp_replace(coalesce(t, ''), '[\x00-\x09\x0b-\x1f\x7f]', '', 'g'), 200)), '') $$;
+create or replace function public.set_bio(p_bio text) returns text
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); v text := public._bio_clean(p_bio);
+begin
+  update public.profiles set bio = v where id = u;
+  return v;
+end $$;
+create or replace function public.guild_set_bio(p_bio text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  select m.guild_id into g from public.guild_members m join public.guilds gg on gg.id = m.guild_id where m.user_id = u and gg.leader = u;
+  if g is null then raise exception 'not_leader'; end if;
+  update public.guilds set bio = public._bio_clean(p_bio) where id = g;
+  return public._guild_json(g, u);
+end $$;
+create or replace function public.get_bios(p_ids uuid[]) returns table(id uuid, bio text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.bio from public.profiles p where p.id = any(p_ids[1:60]) and p.bio is not null $$;
+
 -- ---------- Panel admina ----------
 create or replace function public._admin() returns void language plpgsql stable security definer set search_path = public as $$
 begin
@@ -846,8 +872,8 @@ grant execute on function public.load_state(), public.start_battle(text,int,int)
   public.set_profile(text,text), public.set_avatar(boolean), public.get_ranking(text,int), public.sandbox_get(), public.sandbox_set(jsonb),
   public.admin_players(), public.admin_reset_progress(uuid), public.admin_set_password(uuid,text),
   public.guild_get(), public.guild_create(text,jsonb), public.guild_join(text), public.guild_leave(), public.guild_kick(uuid),
-  public.guild_update(text,jsonb,boolean), public.get_guild_leaderboard(text,int) to authenticated;
-grant execute on function public.get_ranking(text,int), public.get_guild_leaderboard(text,int), public.get_lobby_profiles(uuid[]), public.get_frames(), public.login_taken(text) to anon, authenticated;
+  public.guild_update(text,jsonb,boolean), public.get_guild_leaderboard(text,int), public.set_bio(text), public.guild_set_bio(text) to authenticated;
+grant execute on function public.get_ranking(text,int), public.get_guild_leaderboard(text,int), public.get_lobby_profiles(uuid[]), public.get_frames(), public.get_bios(uuid[]), public.login_taken(text) to anon, authenticated;
 grant execute on function public.loot_gold(int), public.stars_for(numeric,numeric) to anon, authenticated;
 
 -- ---------- Zdjęcia profilowe (Supabase Storage) ----------

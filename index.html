@@ -425,7 +425,7 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 .card.chart .cn{width:20px;height:20px}.card.chart .cn.tl{top:2px;left:2px}.card.chart .cn.tr{top:2px;right:2px}.card.chart .cn.bl{bottom:2px;left:2px}.card.chart .cn.br{bottom:2px;right:2px}
 .crose{top:6px;right:16px}
 .me .bship{width:76px!important}.me.following .bship .wake{opacity:1;animation:wake 1.2s ease-in-out infinite alternate}
-.mk.other .mkin{background:none;border:0;padding:0;cursor:pointer;display:grid;justify-items:center;font:inherit;color:inherit}.mk.other .mname{display:inline-flex;gap:4px;align-items:center;font-size:12px;opacity:.92}
+.mk.other .mkin{background:none;border:0;padding:0;cursor:pointer;display:grid;justify-items:center;font:inherit;color:inherit}.mk.other .mname{display:inline-flex;gap:3px;align-items:center;font-size:12px;opacity:.92}.mk.other .mname .banner.mini{height:.72em;width:auto;flex:none;overflow:visible}
 .mk.other.mate .bship svg{filter:drop-shadow(0 0 3px #7be08a) drop-shadow(0 0 8px #3fbf5a99)}.mk.other.mate .mname{color:#1f6b2e;font-weight:700}
 .stage.battling .mk.other{display:none}
 .lobcard{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:125;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ink);box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--gold),0 12px 32px #0006;padding:14px 42px 14px 14px;max-width:calc(100vw - 24px)}
@@ -440,6 +440,14 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 .accchip.on .accn{display:block!important;max-width:none;font:400 23px/1 'Pirata One',Cinzel,Georgia,serif;letter-spacing:.03em;color:#2b1a0e;padding:9px 26px 8px 18px;white-space:nowrap;background:linear-gradient(180deg,#f7edd2,#ead8aa 55%,#d9c08a);border-top:1px solid #7a5a2c;border-bottom:1px solid #7a5a2c;box-shadow:inset 0 2px 4px #fff8,inset 0 -3px 5px #8a6a3a33}
 @media (hover:hover){.accchip.on:hover .chscroll,.accchip.on:focus-visible .chscroll{max-width:300px}}
 .accchip.on .devtag{margin-right:8px}body.compact .accchip.on .chav{margin:-12px 0}body.compact .accchip.on .accn{font-size:20px;padding:6px 24px 5px 16px}
+.tpart{margin:12px 0 4px;padding:10px 14px;border-left:3px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card));font-size:16px}#tall{margin:8px 0 14px}
+.biof{display:grid;gap:8px;margin-top:12px;max-width:520px}.biof textarea,.fl textarea{font:16px/1.4 'EB Garamond',Georgia,serif;padding:10px 12px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:2px;resize:vertical}.biof .btn{justify-self:start}
+.gbio{margin:0;font-style:italic;font-size:17px;max-width:60ch}.lobcard .lbio{font-size:14px;max-width:34ch;color:var(--ink)}.lobcard .lbio:empty{display:none}
+/* wydajność: animacje wnętrza SVG na mapie robią layout+repaint w każdej klatce — na mapie zamiast nich kołysanie całego statku na warstwie GPU */
+.smark .ship .flag,.smark .ship .bob,.ship .bob.pl{animation:none!important}.copt .cic{animation:none!important}.cmp:not(:hover) .cndl{animation-play-state:paused}
+.smark .bship>svg,.smark .mship>svg{animation:bobh 4.2s ease-in-out infinite;will-change:transform}.smark .mn .mship>svg{animation-duration:5.1s}
+@keyframes bobh{0%,100%{transform:none}30%{transform:translateY(-1.6px) rotate(-1deg)}65%{transform:translateY(.6px) rotate(.6deg)}}
+@media (pointer:coarse),(prefers-reduced-motion:reduce){.smark .bship>svg,.smark .mship>svg{animation:none}}
 .gbtn .banner.mini{margin:-6px 8px -6px -4px}.banner{display:block;flex:none;overflow:visible}.banner.mini{display:inline-block;vertical-align:middle}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-bottom:20px}
 .bned{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin:4px 0 8px}.bnprev{position:sticky;top:12px;padding:10px 14px 4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card));border:1px solid var(--line)}
@@ -1828,8 +1836,10 @@ function toWorld(sx,sy){const [w,h]=stageSize(),c=STAGE.cam;return [c.x+(sx-w/2)
 function zoomAt(sx,sy,z){const [w,h]=stageSize(),c=STAGE.cam,[wx,wy]=toWorld(sx,sy);c.z=Math.max(zmin(),Math.min(3,z));c.x=wx-(sx-w/2)/c.z;c.y=wy-(sy-h/2)/c.z;stopAnim();apply()}
 function stopAnim(){if(STAGE&&STAGE.anim){cancelAnimationFrame(STAGE.anim);STAGE.anim=null}}
 /* znaczniki żyją nad mapą w pikselach ekranu — zawsze ostre */
+function placeOne(m){const S=STAGE;if(!S||!m)return;const c=S.cam,[w,h]=S._sz||stageSize(),x=+m.dataset.x,y=+m.dataset.y,sx=x*c.z+w/2-c.x*c.z,sy=y*c.z+h/2-c.y*c.z,off=sx<-260||sy<-260||sx>w+260||sy>h+260;
+ if(off!==!!m._off){m._off=off;m.style.visibility=off?'hidden':''}if(!off)m.style.transform=`translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) scale(${Math.sqrt(c.z).toFixed(3)}) translate(${m.dataset.ax||'-50%'},${m.dataset.ay||'-50%'})`}
 function placeMarks(){
- const S=STAGE;if(!S)return;const c=S.cam,[w,h]=stageSize(),tx=w/2-c.x*c.z,ty=h/2-c.y*c.z,s=Math.sqrt(c.z).toFixed(3);
+ const S=STAGE;if(!S)return;const c=S.cam,[w,h]=S._sz=stageSize(),tx=w/2-c.x*c.z,ty=h/2-c.y*c.z,s=Math.sqrt(c.z).toFixed(3);
  const shs=(.8*Math.min(1.15,Math.max(.7,Math.pow(c.z/.45,-.14)))).toFixed(3);if(S._shs!==shs){S._shs=shs;S.mark.style.setProperty('--shs',shs)}
  for(const m of S.mark.children){const x=+m.dataset.x,y=+m.dataset.y;if(m.dataset.x==null)continue;const sx=x*c.z+tx,sy=y*c.z+ty,off=sx<-260||sy<-260||sx>w+260||sy>h+260;
   if(off!==!!m._off){m._off=off;m.style.visibility=off?'hidden':''}if(off)continue;
@@ -1892,10 +1902,25 @@ const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function chaptersOf(e){
  if(e.chapters)return e.chapters;
  if(!e.topics)return [];
- const gs=e.group||2,ch=[];for(let i=0;i<e.topics.length;i+=gs){const T=e.topics.slice(i,i+gs),parts=T.map(t=>({title:t.title,qs:t.questions}));if(parts.length===2)parts.push({title:'Oba zagadnienia',qs:T.flatMap(t=>t.questions)});
+ const gs=e.group||2,ch=[];for(let i=0;i<e.topics.length;i+=gs){const T=e.topics.slice(i,i+gs),parts=T.map(t=>({title:t.title,qs:t.questions,text:t.text.replace(/^# /m,'## ')}));if(parts.length===2)parts.push({title:'Oba zagadnienia',qs:T.flatMap(t=>t.questions),text:null});
   ch.push({title:T.map(t=>t.title).slice(0,2).join(' · ')+(T.length>2?' …':''),text:T.map(t=>t.text.replace(/^# /m,'## ')).join('\n\n'),parts:parts.slice(0,3),extra:T.slice(3).flatMap(t=>t.questions)})}
  return ch;
 }
+/* tekst rozdziału dzielony na części kapitanów: sekcje (## / ###) przypisane do części po słowach z pytań, z zachowaniem kolejności */
+const PTX=new WeakMap();
+function partText(c,j){const p=c.parts[j];if(!p)return null;if(p.text!==undefined)return p.text;
+ if(!PTX.has(c)){const lines=c.text.split('\n'),secs=[];let cur=[];lines.forEach(l=>{if(/^#{2,3} /.test(l)&&cur.some(x=>x.trim())){secs.push(cur.join('\n'));cur=[]}cur.push(l)});if(cur.length)secs.push(cur.join('\n'));
+  const tok=t=>new Set((String(t||'').toLowerCase().match(/[a-ząćęłńóśźż0-9]{4,}/g)||[]).map(w=>w.slice(0,7)));
+  const P=c.parts.map(pp=>{const m=new Map();pp.qs.forEach(q=>{const cs=Array.isArray(q.c)?q.c:[q.c];[q.q,...cs.map(i=>(q.a||[])[i]||'')].forEach(t=>tok(t).forEach(w=>m.set(w,(m.get(w)||0)+1)))});return m});
+  const S=secs.map(tok),n=secs.length,k=c.parts.length,sc=S.map(ts=>P.map(m=>{let v=0;ts.forEach(w=>{if(m.has(w))v+=m.get(w)});return v/Math.sqrt(ts.size+20)}));
+  // nagłówek sekcji vs tytuł części — mocny sygnał
+  const PT=c.parts.map(pp=>tok(pp.title));secs.forEach((t,i)=>{const h=tok((t.match(/^#{2,3} .*/m)||[''])[0]);PT.forEach((ts,j)=>{let v=0;h.forEach(w=>{if(ts.has(w))v++});sc[i][j]+=v*2})});
+  // najpierw podział ciągły (kolejność tekstu), potem przenosiny sekcji, które wyraźnie pasują gdzie indziej
+  let best=null;if(n>=k&&k===3){for(let a=1;a<n-1;a++)for(let b=a+1;b<n;b++){let v=0;for(let i=0;i<n;i++)v+=sc[i][i<a?0:i<b?1:2];if(!best||v>best.v)best={v,a,b}}}
+  const own=secs.map((_,i)=>best?(i<best.a?0:i<best.b?1:2):Math.min(k-1,Math.floor(i*k/n)));
+  sc.forEach((r,i)=>{const m=Math.max(...r),j=r.indexOf(m);if(j!==own[i]&&m>2*r[own[i]]+1&&own.filter(x=>x===own[i]).length>1)own[i]=j});
+  PTX.set(c,c.parts.map((_,j)=>secs.filter((_,i)=>own[i]===j).join('\n\n').trim()))}
+ return PTX.get(c)[j]||null}
 const allQs=ch=>[...ch.parts.flatMap(p=>p.qs),...(ch.extra||[])];
 function withDiff(list){const n=list.length,seen=new Set();list.forEach((L,i)=>{const li=n>1?Math.round(i/(n-1)*12):0,D=LEVELS[li];Object.assign(L,{N:D.N,me:D.me,foe:D.foe,ai:D.ai,li});if(D.unlock&&!seen.has(D.unlock)){seen.add(D.unlock);L.unlock=D.unlock}});return list}
 const nCache=new Map();
@@ -1906,7 +1931,7 @@ function naukaLevels(e){
  const list=[];
  groups.forEach((G,g)=>{const reg=regs[g%regs.length],nat=REG[reg].nat,P=REG[reg].ppl||NAT[nat].people,fin=g===groups.length-1&&groups.length>1;
   const pool=G.kind==='ch'?null:CH.flatMap(allQs);
-  for(let j=0;j<3;j++){const part=G.kind==='ch'?G.c.parts[j]:null;if(G.kind==='ch'&&!part)continue;list.push({act:g+1,nat,reg,n:P[j][0],p:P[j][1],t:part?part.title:'Powtórka · zestaw '+(j+1),qs:part?part.qs:pool})}
+  for(let j=0;j<3;j++){const part=G.kind==='ch'?G.c.parts[j]:null;if(G.kind==='ch'&&!part)continue;list.push({act:g+1,nat,reg,n:P[j][0],p:P[j][1],t:part?part.title:'Powtórka · zestaw '+(j+1),qs:part?part.qs:pool,pj:part?j:null})}
   list.push({act:g+1,nat,reg,n:P[3][0],p:P[3][1],t:G.kind==='ch'?G.c.title:'Wielka powtórka',qs:G.kind==='ch'?allQs(G.c):pool,boss:fin?'charge':REG[reg].pw||NAT[nat].pw,final:fin?1:0})});
  const res={list:withDiff(list),groups,regs:groups.map((_,g)=>regs[g%regs.length])};nCache.set(e,res);return res;
 }
@@ -1936,7 +1961,7 @@ const levelPool=(e,sp,i)=>sp&&sp.list[i]&&sp.list[i].qs?sp.list[i].qs:e.question
 function actView(sp,a,ms){const P=sp.pos(a),pts=[P.boss,...P.caps],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),[w,h]=stageSize(),bw=Math.max(...xs)-Math.min(...xs)+260,bh=Math.max(...ys)-Math.min(...ys)+300,z=Math.min(1.7,w/bw,(h-140)/bh);const zz=Math.max(z,.8),c=clampCam({x:(Math.max(...xs)+Math.min(...xs))/2,y:(Math.max(...ys)+Math.min(...ys))/2+(w<700?h*.22:40)/zz,z:zz});STAGE.ptop=Math.max(...ys.map(y=>(y-c.y)*c.z+h/2))>h*.58;const CP=$('#cpanel');if(CP)CP.classList.toggle('ptop',STAGE.ptop);flyTo(c.x,c.y,c.z,ms)}
 function sailTo(x,y,cb){const me=$('#myship');const [ox,oy]=store.ship||COVE;store.ship=[x,y];save();if(!me){cb&&cb();return}const path=seaPath([[ox,oy],[x,y]]),seg=[];let tot=0;for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);tot+=l}
  const dur=Math.min(9000,600+tot/0.3),t0=performance.now();cancelAnimationFrame(me._a);me.classList.add('sailing');
- const step=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let d=e*tot,k=0;while(k<seg.length-1&&d>seg[k]){d-=seg[k];k++}const A=path[k],B=path[k+1]||A,u=seg[k]?Math.min(1,d/seg[k]):1;me.dataset.x=A[0]+(B[0]-A[0])*u;me.dataset.y=A[1]+(B[1]-A[1])*u;if(Math.abs(B[0]-A[0])>.5)me.classList.toggle('flip',B[0]<A[0]);placeMarks();if(t<1)me._a=requestAnimationFrame(step);else{me.classList.remove('sailing');cb&&cb()}};me._a=requestAnimationFrame(step)}
+ const step=now=>{const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let d=e*tot,k=0;while(k<seg.length-1&&d>seg[k]){d-=seg[k];k++}const A=path[k],B=path[k+1]||A,u=seg[k]?Math.min(1,d/seg[k]):1;me.dataset.x=A[0]+(B[0]-A[0])*u;me.dataset.y=A[1]+(B[1]-A[1])*u;if(Math.abs(B[0]-A[0])>.5)me.classList.toggle('flip',B[0]<A[0]);placeOne(me);if(t<1)me._a=requestAnimationFrame(step);else{me.classList.remove('sailing');cb&&cb()}};me._a=requestAnimationFrame(step)}
 /* ----- eskadry bez końca (Łupienie po finale) ----- */
 function endlessState(r){const E=LG().endless||(LG().endless={won:0,sq:[],seq:0});const Wd=buildWorld();
  while(E.sq.length<3){let x,y,ok=false;for(let t=0;t<200&&!ok;t++){const lo=-170+Math.random()*340,la=-50+Math.random()*112;[x,y]=LL(lo,la);ok=[0,1.05,2.1,3.14,4.2,5.25].every(a=>Wd.isSea(x+Math.cos(a)*45,y+Math.sin(a)*45))&&Wd.isSea(x,y)&&E.sq.every(q=>Math.hypot(q.x-x,q.y-y)>500)}
@@ -2038,12 +2063,14 @@ function topicPage(s,e,g,i){
  const r=rec(s.id+'/'+e.id),sp=specFor(s,e,r,'nauka'),G=sp.groups[g];if(!G||G.kind!=='ch')return exam(s,e);
  if(!sp.prog.read[g])Acc.call('mark_read',{p_exam:s.id+'/'+e.id,p_group:g});sp.prog.read[g]=1;save();
  const ids=sp.list.map((L,k)=>L.act===g+1?k:-1).filter(k=>k>=0),L=sp.list[i!=null&&ids.includes(i)?i:ids[0]],li=sp.list.indexOf(L);
- crumbs([[s.name,'s-'+s.id],[e.name,'e-'+s.id+'-'+e.id],[G.c.title]]);
+ crumbs([[s.name,'s-'+s.id],[e.name,'e-'+s.id+'-'+e.id],[G.c.title]]);const PT=!L.boss&&L.pj!=null?partText(G.c,L.pj):null;
  app.innerHTML=`<article class="tpage patch"><p class="lno" style="margin:0">${esc(sp.actName(g+1))}</p>
  <div class="roster">${ids.map(k=>{const X=sp.list[k];return `<div class="rmem${X===L?' on':''}">${portrait(X.p,40,X.nat,X.n)}<div><b>${X.boss?(X.final?'Finał':'Boss'):'Kapitan'}</b> · ${esc(X.n)}<br><span class="note">${esc(X.boss?'pyta z całego rozdziału':X.t)} · ${X.qs.length} pyt.</span></div></div>`}).join('')}</div>
- <div class="ttext">${mdText(G.c.text)}</div>
+ ${PT?`<p class="tpart"><b>Kapitan ${esc(L.n)} pyta tylko z tego fragmentu:</b> ${esc(L.t)}. Boss na końcu rejsu pyta z całego rozdziału.</p>`:L.boss?'<p class="tpart"><b>Boss pyta z całego rozdziału</b> — oto cały tekst.</p>':''}
+ <div class="ttext">${mdText(PT||G.c.text)}</div>${PT?'<button class="btn" id="tall">Pokaż cały rozdział</button>':''}
  <div class="btns"><button class="btn pri" id="tgo">Do bitwy: ${esc(L.n)}</button><a class="btn" href="#e-${s.id}-${e.id}">Wróć na mapę</a></div></article>`;
  renderMath(app);
+ if($('#tall'))$('#tall').onclick=()=>{$('.ttext').innerHTML=mdText(G.c.text);renderMath(app);$('#tall').remove();const tp=$('.tpart');if(tp)tp.innerHTML='<b>Cały rozdział</b> — kapitan '+esc(L.n)+' pyta tylko z części: '+esc(L.t)+'.'};
  $('#tgo').onclick=()=>{r.mode='ships';r.cm='nauka';save();boardMode(true);naukaGo(s,e,r,li)};
  window.scrollTo({top:0});
 }
@@ -2578,7 +2605,7 @@ function accountPage(){crumbs([['Konto']]);if(NOACC){app.innerHTML='<h1 class="t
  app.innerHTML=`<h1 class="title">Profil kapitana</h1><p class="lead">${ACC.sandbox?'Jesteś w Piaskownicy — poniżej Twoje prawdziwe (legit) wyniki z kampanii.':'Twoje wyniki z kampanii — to one liczą się do rankingu.'}</p>
  <div class="profgrid"><div class="patch profcard"><div class="pava">${avatarHTML(p,112)}</div><div class="pinfo"><h2 style="margin:0">${esc(p.nick||'')}</h2><p class="note" style="margin:2px 0 10px">login: ${esc(p.login||'')}</p>
   <div class="btns" style="margin:0"><label class="btn"><input type="file" accept="image/*" id="avf" hidden>Wgraj zdjęcie</label>${p.avatar_v>0?'<button class="btn" id="avx">Usuń zdjęcie</button>':''}</div>
-  <form class="nickf" id="nf"><input id="nk" maxlength="20" value="${esc(p.nick||'')}" aria-label="Nick"><button class="btn">Zmień nick</button></form><p class="note" style="margin:4px 0 0">Nick w rankingu; zmiana raz na 7 dni. Do logowania zostaje login.</p></div></div>
+  <form class="nickf" id="nf"><input id="nk" maxlength="20" value="${esc(p.nick||'')}" aria-label="Nick"><button class="btn">Zmień nick</button></form><p class="note" style="margin:4px 0 0">Nick w rankingu; zmiana raz na 7 dni. Do logowania zostaje login.</p><form class="biof" id="bf"><label class="fl">Bio <span class="note" id="bcnt">${(p.bio||'').length}/200</span><textarea id="bio" maxlength="200" rows="3" placeholder="Kilka słów o sobie — widać je w lobby i w gildii.">${esc(p.bio||'')}</textarea></label><button class="btn">Zapisz bio</button></form></div></div>
  <div class="patch"><h3 style="margin-top:0">Statystyki</h3><div class="stgrid">${[['Gwiazdki',ACC.starsTotal],['Wygrane / bitwy',`${st.wins||0} / ${st.battles||0}`],['Celność',st.asked?Math.round(100*(st.correct||0)/st.asked)+'%':'—'],['Zatopione okręty',st.sunk||0],['Najdłuższa seria',st.best_streak||0],['Złote pytania',st.golden||0],['Pytania w quizach',st.quiz_asked||0],['Zarobione dublony',(ACC.goldEarned||0).toLocaleString('pl-PL')]].map(([a,b])=>`<div class="stc"><b>${esc(String(b))}</b><span>${a}</span></div>`).join('')}</div></div></div>
  <div class="patch"><h3 style="margin-top:0">Emblemat <span class="note">(gdy nie masz zdjęcia)</span></h3><div class="emgrid">${ems.map(k=>`<button class="emb" data-em="${k}" aria-pressed="${p.emblem===k}" title="${esc(k.startsWith('n:')?NAT[k.slice(2)].n:k.startsWith('p:')?nameOf(k.slice(2)):'Bandera piracka')}">${avatarHTML({emblem:k,avatar_v:0},48)}</button>`).join('')}</div>${beaten.length?'':'<p class="note">Portrety pokonanych kapitanów pojawią się tu po wygranych bitwach.</p>'}</div>
  <div class="patch"><h3 style="margin-top:0">Osiągnięcia <span class="note">${ACC.ach.length}/${ACH.length}</span></h3><div class="achgrid">${ACH.map(([k,n,d])=>`<div class="ach${ACC.ach.includes(k)?' on':''}"><b>${esc(n)}</b><span>${esc(d)}</span></div>`).join('')}</div></div>
@@ -2587,6 +2614,8 @@ function accountPage(){crumbs([['Konto']]);if(NOACC){app.innerHTML='<h1 class="t
  if($('#admgo'))$('#admgo').onclick=adminPanel;
  $('#avf').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{toast('Wgrywam zdjęcie…');await uploadAvatar(f);Acc.chip();accountPage();toast('Zdjęcie zapisane.')}catch(er){toast('Nie udało się wgrać: '+errText(er))}};
  if($('#avx'))$('#avx').onclick=async()=>{try{ACC.profile.avatar_v=await Acc.rpc('set_avatar',{p_on:false});Acc.chip();accountPage()}catch(er){toast(errText(er))}};
+ $('#bio').oninput=()=>{$('#bcnt').textContent=$('#bio').value.length+'/200'};
+ $('#bf').onsubmit=async ev=>{ev.preventDefault();try{const v=await Acc.rpc('set_bio',{p_bio:$('#bio').value});if(ACC.profile)ACC.profile.bio=v;toast('Zapisano bio.')}catch(er){toast(errText(er))}};
  $('#nf').onsubmit=async ev=>{ev.preventDefault();if($('#nk').value.trim()===p.nick)return toast('To już Twój nick.');try{const r=await Acc.rpc('set_profile',{p_nick:$('#nk').value.trim(),p_emblem:null});Object.assign(ACC.profile,r);Acc.chip();toast('Nick zmieniony.');accountPage()}catch(er){toast(errText(er))}};
  app.querySelectorAll('[data-em]').forEach(b=>b.onclick=async()=>{try{const r=await Acc.rpc('set_profile',{p_nick:null,p_emblem:b.dataset.em});Object.assign(ACC.profile,r);if(ACC.profile.avatar_v>0)ACC.profile.avatar_v=await Acc.rpc('set_avatar',{p_on:false});Acc.chip();accountPage()}catch(er){toast(errText(er))}});
  $('#lo').onclick=()=>Acc.signOut();
@@ -2632,15 +2661,15 @@ function folStep(now){const me=$('#myship');if(!me||!STAGE||STAGE.locked||!STAGE
  const dt=FOL.last?Math.min(50,now-FOL.last):16;FOL.last=now;const x=+me.dataset.x,y=+me.dataset.y;
  if(Math.hypot(FOL.tx-x,FOL.ty-y)<5)return folStop(me);
  // trasa po wodzie: przeliczana gdy cel się przesunie albo co 0,5 s
- if(!FOL.wp||now-FOL.wt>500&&Math.hypot(FOL.tx-FOL.wx,FOL.ty-FOL.wy)>12){FOL.wt=now;FOL.wx=FOL.tx;FOL.wy=FOL.ty;let P;try{P=seaPath([[x,y],[FOL.tx,FOL.ty]])}catch(e){P=[[x,y],[FOL.tx,FOL.ty]]}FOL.wp=P.slice(1)}
+ if(!FOL.wp||now-FOL.wt>700&&Math.hypot(FOL.tx-FOL.wx,FOL.ty-FOL.wy)>20){FOL.wt=now;FOL.wx=FOL.tx;FOL.wy=FOL.ty;let P;try{P=seaClear([x,y],[FOL.tx,FOL.ty])?[[x,y],[FOL.tx,FOL.ty]]:seaPath([[x,y],[FOL.tx,FOL.ty]])}catch(e){P=[[x,y],[FOL.tx,FOL.ty]]}FOL.wp=P.slice(1)}
  while(FOL.wp.length>1&&Math.hypot(FOL.wp[0][0]-x,FOL.wp[0][1]-y)<8)FOL.wp.shift();
  const [gx,gy]=FOL.wp[0]||[FOL.tx,FOL.ty],dx=gx-x,dy=gy-y,d=Math.hypot(dx,dy),rem=Math.hypot(FOL.tx-x,FOL.ty-y);
  if(d<1){if(FOL.wp.length<=1)return folStop(me);FOL.wp.shift();FOL.raf=requestAnimationFrame(folStep);return}
  const sp=Math.min(d,(.16+Math.min(rem,700)/700*.3)*dt),W=buildWorld();let nx=x+dx/d*sp,ny=y+dy/d*sp;
  if(!W.isSea(nx,ny)){if(W.isSea(nx,y))ny=y;else if(W.isSea(x,ny))nx=x;else return folStop(me)}
- me.dataset.x=nx;me.dataset.y=ny;if(Math.abs(dx)>2)me.classList.toggle('flip',dx<0);me.classList.add('following');placeMarks();FOL.raf=requestAnimationFrame(folStep)}
+ me.dataset.x=nx;me.dataset.y=ny;if(Math.abs(dx)>2)me.classList.toggle('flip',dx<0);me.classList.add('following');placeOne(me);FOL.raf=requestAnimationFrame(folStep)}
 
-const LOB={ch:null,on:false,tracked:false,st:{},prof:{},pend:new Set(),last:0,tq:null,card:null};
+const LOB={bio:{},ch:null,on:false,tracked:false,st:{},prof:{},pend:new Set(),last:0,tq:null,card:null};
 function lobbyOK(){return !NOACC&&!(TESTMODE&&!lsGet('powtorki-lobby-test'))}
 async function lobbyStart(){if(!lobbyOK()||LOB.ch)return;try{await Acc.lib();if(!ACC.sb||LOB.ch)return;
  const key=legit()&&ACC.uid?ACC.uid:'g'+Math.random().toString(36).slice(2,10);
@@ -2671,12 +2700,12 @@ function glideMark(el,x,y){const ox=+el.dataset.x,oy=+el.dataset.y;let path;try{
  const seg=[];let tot=0;for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);tot+=l}
  if(tot<1)return;const dur=Math.min(8000,500+tot/.3),t0=performance.now();cancelAnimationFrame(el._a);el.classList.add('sailing');
  const step=now=>{if(!el.isConnected)return;const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let d=e*tot,k=0;while(k<seg.length-1&&d>seg[k]){d-=seg[k];k++}
-  const A=path[k],B=path[k+1]||A,u=seg[k]?Math.min(1,d/seg[k]):1;el.dataset.x=A[0]+(B[0]-A[0])*u;el.dataset.y=A[1]+(B[1]-A[1])*u;if(Math.abs(B[0]-A[0])>.5)el.classList.toggle('flip',B[0]<A[0]);placeMarks();
+  const A=path[k],B=path[k+1]||A,u=seg[k]?Math.min(1,d/seg[k]):1;el.dataset.x=A[0]+(B[0]-A[0])*u;el.dataset.y=A[1]+(B[1]-A[1])*u;if(Math.abs(B[0]-A[0])>.5)el.classList.toggle('flip',B[0]<A[0]);placeOne(el);
   if(t<1)el._a=requestAnimationFrame(step);else el.classList.remove('sailing')};el._a=requestAnimationFrame(step)}
 function lobbyCard(id){const P=LOB.prof[id];if(!P)return;if(LOB.card)LOB.card.remove();const k=skinOf(P.skin),mate=ACC.guild&&P.guild_id===ACC.guild.id;
  const c=document.createElement('div');c.className='lobcard';c.setAttribute('role','dialog');
- c.innerHTML=`<button class="gdx" aria-label="Zamknij">×</button>${avatarHTML(P,52)}<div><b>${esc(P.nick)}</b>${P.guild?`<span class="lcg">${bannerSVG(P.banner,14,'mini')}${esc(P.guild)}${mate?' · twoja gildia':''}</span>`:''}<span>${P.wins} wygranych · celność ${P.accuracy}%</span><span>Okręt: <b>${esc(k.n)}</b></span></div>`;
- document.body.appendChild(c);LOB.card=c;c.querySelector('.gdx').onclick=()=>{c.remove();LOB.card=null};clearTimeout(c._t);c._t=setTimeout(()=>{if(c.isConnected)c.remove()},7000)}
+ c.innerHTML=`<button class="gdx" aria-label="Zamknij">×</button>${avatarHTML(P,52)}<div><b>${esc(P.nick)}</b>${P.guild?`<span class="lcg">${bannerSVG(P.banner,14,'mini')}${esc(P.guild)}${mate?' · twoja gildia':''}</span>`:''}<span>${P.wins} wygranych · celność ${P.accuracy}%</span><span>Okręt: <b>${esc(k.n)}</b></span><i class="lbio"></i></div>`;
+ document.body.appendChild(c);LOB.card=c;const sb=b=>{const e=c.querySelector('.lbio');if(e&&b)e.textContent='„'+b+'”'};if(id in LOB.bio)sb(LOB.bio[id]);else if(ACC.sb)ACC.sb.rpc('get_bios',{p_ids:[id]}).then(({data})=>{LOB.bio[id]=(data&&data[0]&&data[0].bio)||'';sb(LOB.bio[id])},()=>{});c.querySelector('.gdx').onclick=()=>{c.remove();LOB.card=null};clearTimeout(c._t);c._t=setTimeout(()=>{if(c.isConnected)c.remove()},7000)}
 if(TESTMODE)window.__framed=(id,f)=>{FRAMED[id]=f};
 if(TESTMODE)window.__fol=()=>({f:!!(STAGE&&STAGE.follow),raf:FOL.raf,tx:FOL.tx,ty:FOL.ty,locked:STAGE&&STAGE.locked});
 if(TESTMODE)window.__lobbyFake=(st,prof)=>{LOB.st=st;Object.assign(LOB.prof,prof);lobbyRender()};
@@ -2791,7 +2820,7 @@ function guildDraw(){const box=$('#gbox');if(!box)return;const G=GUILD;
   return}
  const me=ACC.uid,lead=G.leader===me,st=G.stats||{},mem=G.members||[],ach={},abase={};Object.entries(G.ach||{}).forEach(([k,v])=>{ach[k]=typeof v==='object'?v.t:v;abase[k]=typeof v==='object'?+v.b||0:0});
  const fx=GART.filter(a=>ach[a[0]]).map(a=>`<li>${artSVG(a[0],ach[a[0]],30)}<span>${esc(gartLine(a,ach[a[0]]))}</span></li>`).join('');
- box.innerHTML=`<div class="patch ghead"><div class="gban">${bannerSVG(G.banner,150)}</div><div class="ginfo"><p class="lno" style="margin:0">Gildia · ${mem.length}/5 kapitanów</p><h2 class="gname">${esc(G.name)}</h2>
+ box.innerHTML=`<div class="patch ghead"><div class="gban">${bannerSVG(G.banner,150)}</div><div class="ginfo"><p class="lno" style="margin:0">Gildia · ${mem.length}/5 kapitanów</p><h2 class="gname">${esc(G.name)}</h2>${G.bio?`<p class="gbio">${esc(G.bio)}</p>`:lead?'<p class="gbio note">Dodaj bio gildii w „Edytuj sztandar i nazwę”.</p>':''}
   <div class="gstats">${[['Wygrane',st.wins||0],['Celność',st.asked?Math.round(100*(st.correct||0)/st.asked)+'%':'—'],['Bossowie',st.bosses||0],['Złote pytania',st.golden||0]].map(([a,b])=>`<div class="stc"><b>${b}</b><span>${a}</span></div>`).join('')}</div>
   ${G.code?`<div class="gcode"><span class="note">Kod zaproszenia</span><b id="gcodev">${esc(G.code)}</b><button class="chip" id="gcopy">Kopiuj</button>${navigator.share?'<button class="chip" id="gshare">Wyślij</button>':''}${lead?'<button class="chip" id="gnew">Nowy kod</button>':''}</div>`:''}
   ${lead?'<button class="btn" id="gedit">Edytuj sztandar i nazwę</button>':''}</div></div>
@@ -2806,9 +2835,9 @@ function guildDraw(){const box=$('#gbox');if(!box)return;const G=GUILD;
  const sh=$('#gshare');if(sh)sh.onclick=()=>navigator.share({title:'Powtórki — gildia '+G.name,text:`Dołącz do mojej gildii „${G.name}” w Powtórkach! Kod: ${G.code}`,url:location.origin+location.pathname+'#gildia'}).catch(()=>{});
  const nw=$('#gnew');if(nw)nw.onclick=async()=>{try{GUILD=await Acc.rpc('guild_update',{p_name:null,p_banner:null,p_new_code:true});toast('Nowy kod gotowy — stary już nie działa.');guildDraw()}catch(er){toast(errText(er))}};
  const ge=$('#gedit');if(ge)ge.onclick=()=>{const eb=$('#gedbox');if(eb.innerHTML){eb.innerHTML='';return}
-  eb.innerHTML=`<form class="patch" id="gef"><h3 style="margin-top:0">Sztandar i nazwa</h3><label class="fl">Nazwa gildii<input id="gename" maxlength="24" value="${esc(G.name)}"></label><div id="gebed"></div><p class="ferr" id="gee" role="alert"></p><div class="btns"><button class="btn pri" id="gesave">Zapisz</button><button type="button" class="btn" id="gecan">Anuluj</button></div></form>`;
+  eb.innerHTML=`<form class="patch" id="gef"><h3 style="margin-top:0">Sztandar i nazwa</h3><label class="fl">Nazwa gildii<input id="gename" maxlength="24" value="${esc(G.name)}"></label><label class="fl">Bio gildii<textarea id="gebio" maxlength="200" rows="2" placeholder="Czym się wyróżnia Wasza załoga?">${esc(G.bio||'')}</textarea></label><div id="gebed"></div><p class="ferr" id="gee" role="alert"></p><div class="btns"><button class="btn pri" id="gesave">Zapisz</button><button type="button" class="btn" id="gecan">Anuluj</button></div></form>`;
   const ed=bannerEditor(G.banner);$('#gebed').appendChild(ed);$('#gecan').onclick=()=>{eb.innerHTML=''};
-  $('#gef').onsubmit=async ev=>{ev.preventDefault();const n=$('#gename').value.trim();try{GUILD=await Acc.rpc('guild_update',{p_name:n!==G.name?n:null,p_banner:ed.value(),p_new_code:false});ACC.guild={id:GUILD.id,name:GUILD.name,banner:GUILD.banner,leader:true};toast('Zapisano sztandar.');guildDraw()}catch(er){$('#gee').textContent=errText(er)}};
+  $('#gef').onsubmit=async ev=>{ev.preventDefault();const n=$('#gename').value.trim();try{GUILD=await Acc.rpc('guild_update',{p_name:n!==G.name?n:null,p_banner:ed.value(),p_new_code:false});if(($('#gebio').value||'').trim()!==(G.bio||''))GUILD=await Acc.rpc('guild_set_bio',{p_bio:$('#gebio').value});ACC.guild={id:GUILD.id,name:GUILD.name,banner:GUILD.banner,leader:true};toast('Zapisano sztandar.');guildDraw()}catch(er){$('#gee').textContent=errText(er)}};
   eb.scrollIntoView({behavior:'smooth',block:'start'})};
  box.querySelectorAll('[data-kick]').forEach(b=>b.onclick=async()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Na pewno?';return}try{GUILD=await Acc.rpc('guild_kick',{p_user:b.dataset.kick});guildDraw()}catch(er){toast(errText(er))}});
  $('#gleave').onclick=async()=>{if(!gLeaveArm){gLeaveArm=1;guildDraw();setTimeout(()=>{if(gLeaveArm){gLeaveArm=0;if($('#gleave'))guildDraw()}},5000);return}gLeaveArm=0;
