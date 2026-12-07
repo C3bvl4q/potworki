@@ -34,6 +34,7 @@ create table if not exists public.profiles(
   nick_changed_at timestamptz
 );
 create unique index if not exists profiles_login_uq on public.profiles(lower(login));
+alter table public.profiles add column if not exists frame text;  -- specjalna ramka awatara (nadaje admin), np. 'chi-dark'
 create unique index if not exists profiles_nick_uq on public.profiles(lower(nick));
 
 create table if not exists public.state(
@@ -784,6 +785,22 @@ language sql stable security definer set search_path = public as $$
   order by rk
 $$;
 
+
+-- lobby: publiczne dane graczy online (nick, skin, gildia) po id z kanału presence — nie da się podrobić skina
+create or replace function public.get_lobby_profiles(p_ids uuid[])
+returns table(id uuid, nick text, emblem text, avatar_v int, skin text, guild_id uuid, guild text, banner jsonb, wins int, accuracy numeric)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.nick, p.emblem, p.avatar_v, s.equip->>'map', g.id, g.name, g.banner, coalesce((s.stats->>'wins')::int, 0),
+    round(100.0 * coalesce((s.stats->>'correct')::numeric, 0) / greatest(1, coalesce((s.stats->>'asked')::numeric, 0)), 1)
+  from public.profiles p join public.state s on s.user_id = p.id
+  left join public.guild_members gm on gm.user_id = p.id left join public.guilds g on g.id = gm.guild_id
+  where p.id = any(p_ids[1:60])
+$$;
+
+create or replace function public.get_frames() returns table(id uuid, frame text)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.frame from public.profiles p where p.frame is not null $$;
+
 -- ---------- Panel admina ----------
 create or replace function public._admin() returns void language plpgsql stable security definer set search_path = public as $$
 begin
@@ -830,7 +847,7 @@ grant execute on function public.load_state(), public.start_battle(text,int,int)
   public.admin_players(), public.admin_reset_progress(uuid), public.admin_set_password(uuid,text),
   public.guild_get(), public.guild_create(text,jsonb), public.guild_join(text), public.guild_leave(), public.guild_kick(uuid),
   public.guild_update(text,jsonb,boolean), public.get_guild_leaderboard(text,int) to authenticated;
-grant execute on function public.get_ranking(text,int), public.get_guild_leaderboard(text,int), public.login_taken(text) to anon, authenticated;
+grant execute on function public.get_ranking(text,int), public.get_guild_leaderboard(text,int), public.get_lobby_profiles(uuid[]), public.get_frames(), public.login_taken(text) to anon, authenticated;
 grant execute on function public.loot_gold(int), public.stars_for(numeric,numeric) to anon, authenticated;
 
 -- ---------- Zdjęcia profilowe (Supabase Storage) ----------

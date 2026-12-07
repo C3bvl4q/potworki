@@ -424,6 +424,22 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 .card.chart::before{content:'';position:absolute;inset:9px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);pointer-events:none}
 .card.chart .cn{width:20px;height:20px}.card.chart .cn.tl{top:2px;left:2px}.card.chart .cn.tr{top:2px;right:2px}.card.chart .cn.bl{bottom:2px;left:2px}.card.chart .cn.br{bottom:2px;right:2px}
 .crose{top:6px;right:16px}
+.me .bship{width:76px!important}.me.following .bship .wake{opacity:1;animation:wake 1.2s ease-in-out infinite alternate}
+.mk.other .mkin{background:none;border:0;padding:0;cursor:pointer;display:grid;justify-items:center;font:inherit;color:inherit}.mk.other .mname{display:inline-flex;gap:4px;align-items:center;font-size:12px;opacity:.92}
+.mk.other.mate .bship svg{filter:drop-shadow(0 0 3px #7be08a) drop-shadow(0 0 8px #3fbf5a99)}.mk.other.mate .mname{color:#1f6b2e;font-weight:700}
+.stage.battling .mk.other{display:none}
+.lobcard{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:125;display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ink);box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--gold),0 12px 32px #0006;padding:14px 42px 14px 14px;max-width:calc(100vw - 24px)}
+.lobcard>div{display:grid;gap:2px}.lobcard b{font-family:Cinzel,Georgia,serif}.lobcard span{font-size:14px;color:var(--mute)}.lobcard .lcg{display:flex;gap:5px;align-items:center;color:var(--ink)}
+.ava.avf{position:relative;overflow:visible;box-shadow:none;background:none;display:inline-grid;place-items:center}.ava.avf .avin{position:relative;z-index:1}.avfr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;display:block}.avfr .bframe{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 2px 3px #0007)}.avfr.fr{z-index:2}.ava.avf.dark .avfr .bframe{filter:brightness(.62) saturate(1.15) contrast(1.15) drop-shadow(0 2px 3px #0008)}
+.accchip.on{padding:0!important;border:0;background:none;box-shadow:none;gap:0;min-height:0;position:relative;font-size:16px!important}
+.accchip.on .chav{position:relative;display:grid;place-items:center;width:48px;height:48px;flex:none;z-index:2}
+.accchip.on .chav>.ava:not(.avf){box-shadow:0 0 0 2px #d6a93c,0 0 0 4px #2b1a0e,0 3px 8px #0006}
+.accchip.on .accst{position:absolute;right:2px;bottom:3px;width:12px;height:12px;border:2px solid #f4ecd8;z-index:4;box-shadow:0 0 0 1px #0004}
+.accchip.on .chscroll{position:relative;display:inline-flex;align-items:center;max-width:0;overflow:hidden;margin-right:-10px;padding:0 9px;transition:max-width .5s cubic-bezier(.3,1,.4,1);z-index:1}
+.accchip.on .chscroll::before,.accchip.on .chscroll::after{content:'';position:absolute;top:1px;bottom:1px;width:11px;border-radius:6px;background:linear-gradient(90deg,#8a6533,#f3e2b6 45%,#9c7840);box-shadow:0 0 0 1px #4a3216,0 2px 3px #0004;z-index:2}.accchip.on .chscroll::before{left:0}.accchip.on .chscroll::after{right:0}
+.accchip.on .accn{display:block!important;max-width:none;font:400 23px/1 'Pirata One',Cinzel,Georgia,serif;letter-spacing:.03em;color:#2b1a0e;padding:9px 26px 8px 18px;white-space:nowrap;background:linear-gradient(180deg,#f7edd2,#ead8aa 55%,#d9c08a);border-top:1px solid #7a5a2c;border-bottom:1px solid #7a5a2c;box-shadow:inset 0 2px 4px #fff8,inset 0 -3px 5px #8a6a3a33}
+@media (hover:hover){.accchip.on:hover .chscroll,.accchip.on:focus-visible .chscroll{max-width:300px}}
+.accchip.on .devtag{margin-right:8px}body.compact .accchip.on .chav{margin:-12px 0}body.compact .accchip.on .accn{font-size:20px;padding:6px 24px 5px 16px}
 .gbtn .banner.mini{margin:-6px 8px -6px -4px}.banner{display:block;flex:none;overflow:visible}.banner.mini{display:inline-block;vertical-align:middle}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-bottom:20px}
 .bned{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin:4px 0 8px}.bnprev{position:sticky;top:12px;padding:10px 14px 4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card));border:1px solid var(--line)}
@@ -695,7 +711,7 @@ const Acc={
  async afterLogin(user,quiet){
   ACC.uid=user.id;ACC.online=true;store=lsGet(storeKey())||{};this.setStatus('sync');
   try{await this.refresh();if(ACC.sandbox)await this.loadSandbox()}catch(e){this.setStatus(isNet(e)?'offline':'ok')}
-  this.chip();this.flush();if(!quiet)toast(`Ahoj, ${ACC.profile?ACC.profile.nick:'kapitanie'}!`);route();
+  this.chip();this.flush();lobbyRestart();if(!quiet)toast(`Ahoj, ${ACC.profile?ACC.profile.nick:'kapitanie'}!`);route();
  },
  async refresh(){const r=await this.rpc('load_state');ACC.profile=r.profile;ACC.guild=r.guild||null;if(!ACC.sandbox)this.hydrate(r.state);else{ACC.legitState=r.state;ACC.ach=r.state.achievements||[];ACC.stats=r.state.stats||{};ACC.starsTotal=r.state.stars_total||0;ACC.goldEarned=r.state.gold_earned||0}this.chip();return r},
  async loadSandbox(){try{const d=await this.rpc('sandbox_get');const loc=lsGet(storeKey());store=(loc&&(loc._t||0)>=((d&&d._t)||0))?loc:(d&&Object.keys(d).length?d:{});lsSet(storeKey(),store)}catch(e){}},
@@ -742,7 +758,7 @@ const Acc={
  /* tryb: kampania ↔ piaskownica */
  async setSandbox(on){if(ACC.sandbox===on)return;lsSet(storeKey(),store);ACC.sandbox=on;lsSet('powtorki-mode',{sandbox:on});
   store=lsGet(storeKey())||{};if(ACC.online){if(on)await this.loadSandbox();else try{await this.refresh()}catch(e){}}
-  document.body.classList.toggle('sandbox',on);this.chip();campZoom=null;route();toast(on?'Piaskownica (dev): eksperymentuj, nic się nie liczy.':'Kampania: postęp liczy się do rankingu.')},
+  document.body.classList.toggle('sandbox',on);this.chip();lobbyTrack(true);campZoom=null;route();toast(on?'Piaskownica (dev): eksperymentuj, nic się nie liczy.':'Kampania: postęp liczy się do rankingu.')},
  /* logowanie */
  async signIn(login,pass){await this.lib();if(!ACC.sb)throw new Error('offline');let last;
   for(const d of LOGIN_DOMAINS){const {data,error}=await ACC.sb.auth.signInWithPassword({email:login.toLowerCase()+'@'+d,password:pass});if(!error){await this.afterLogin(data.user);return}last=error;if(!/invalid_credentials|Invalid login/i.test(error.message||error.code||''))break}
@@ -750,12 +766,16 @@ const Acc={
  async signUp(login,pass){await this.lib();if(!ACC.sb)throw new Error('offline');let res;
   for(const d of LOGIN_DOMAINS){res=await ACC.sb.auth.signUp({email:login.toLowerCase()+'@'+d,password:pass,options:{data:{login,nick:login}}});if(!res.error||!/email_address_invalid|is invalid/i.test(res.error.message||res.error.code||''))break}
   if(res.error)throw res.error;if(!res.data.session)throw new Error('confirm_email');await this.afterLogin(res.data.user)},
- async signOut(){try{await ACC.sb.auth.signOut()}catch(e){}ACC.online=false;ACC.uid=null;ACC.profile=null;ACC.q=[];lsSet('powtorki-q',[]);store=lsGet(storeKey())||{};this.setStatus('local');this.chip();location.hash='#home';route()},
+ async signOut(){try{await ACC.sb.auth.signOut()}catch(e){}ACC.online=false;ACC.uid=null;ACC.profile=null;ACC.q=[];lsSet('powtorki-q',[]);store=lsGet(storeKey())||{};this.setStatus('local');this.chip();lobbyRestart();location.hash='#home';route()},
  avatarURL(p){p=p||ACC.profile;return p&&p.avatar_v>0?`${SUPA_URL}/storage/v1/object/public/avatars/${p.id||p.user_id}.jpg?v=${p.avatar_v}`:null},
  chip(){const c=document.getElementById('accchip');if(!c)return;if(NOACC){c.hidden=true;document.body.classList.toggle('sandbox',ACC.sandbox);return}document.body.classList.toggle('sandbox',ACC.sandbox);c.classList.toggle('on',!!(ACC.online&&ACC.profile));c.classList.toggle('guest',!(ACC.online&&ACC.profile));
-  c.innerHTML=`${ACC.sandbox?'<b class="devtag">DEV</b>':''}${ACC.online&&ACC.profile?`${avatarHTML(ACC.profile,26)}<span class="accn">${esc(ACC.profile.nick)}</span>`:HELM+'<span class="accn">Zaloguj się</span>'}<i id="accst" class="accst ${ACC.status}"></i>`;this.setStatus(ACC.status)}
+  c.innerHTML=`${ACC.sandbox?'<b class="devtag">DEV</b>':''}${ACC.online&&ACC.profile?`<span class="chscroll"><span class="accn">${esc(ACC.profile.nick)}</span></span><span class="chav">${avatarHTML(ACC.profile,36)}<i id="accst" class="accst ${ACC.status}"></i></span>`:HELM+'<span class="accn">Zaloguj się</span><i id="accst" class="accst '+ACC.status+'"></i>'}`;this.setStatus(ACC.status)}
 };
-function avatarHTML(p,w){const u=Acc.avatarURL(p);if(u)return avatarHTML(Object.assign({},p,{avatar_v:0}),w).replace('</span>',`<img class="ph" src="${esc(u)}" alt="" decoding="async" loading="lazy" onerror="this.remove()"></span>`);
+const FRAMED={};let framedT=0;
+async function framesLoad(){if(NOACC||Date.now()-framedT<300000)return;framedT=Date.now();try{await Acc.lib();if(!ACC.sb)return;const {data}=await ACC.sb.rpc('get_frames');if(data){for(const k in FRAMED)delete FRAMED[k];data.forEach(r=>FRAMED[r.id]=r.frame);if(data.length){Acc.chip();if(/^(#home|#ranking|#konto|#gildia)?$/.test(location.hash))route()}}}catch(e){}}
+function avatarHTML(p,w){const fr=p&&FRAMED[p.id];if(fr&&!(p&&p._nf)){const [nat,dk]=fr.split('-'),W=Math.round(w*1.75),iw=Math.round(w*.8);
+  return `<span class="ava avf${dk==='dark'?' dark':''}" style="width:${w}px;height:${w}px"><span class="avfr" style="width:${W}px">${bossFrame(3,'@b','',FRAMES[nat]?nat:'jap')}</span>${avatarHTML(Object.assign({},p,{_nf:1}),iw).replace('class="ava','class="ava avin')}<span class="avfr fr" style="width:${W}px">${bossFrame(3,'@f','',FRAMES[nat]?nat:'jap')}</span></span>`}
+ const u=Acc.avatarURL(p);if(u)return avatarHTML(Object.assign({},p,{avatar_v:0}),w).replace('</span>',`<img class="ph" src="${esc(u)}" alt="" decoding="async" loading="lazy" onerror="this.remove()"></span>`);
  const em=(p&&p.emblem)||'skull';
  if(em.startsWith('p:')&&PORTRAITS.has(em.slice(2)))return `<span class="ava" style="width:${w}px;height:${w}px"><img src="portraits/${em.slice(2)}.jpg" alt="" style="object-position:50% 20%"></span>`;
  if(em.startsWith('n:')&&NAT[em.slice(2)]){const f=natFlag(em.slice(2),0,0,30,20)||`<rect width="30" height="20" style="fill:#f4efe2"/><path d="M0 10H30M13 0V20" style="stroke:#b0302a;stroke-width:3px"/>`;return `<span class="ava" style="width:${w}px;height:${w}px"><svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice">${f}</svg></span>`}
@@ -1359,7 +1379,7 @@ function bossFrame(t,p,state,nat){
  if(t>=3){for(let s=-1;s<=1;s+=2)for(let k=0;k<11;k++){const a=Math.PI/2+s*(.35+k*.24),x=cx+Math.cos(a)*44,y=cy+Math.sin(a)*52;b+=leaf(x,y,a*57.3+(s>0?-120:-60),9,FR?FR.leaf:t>=4?'#e1bd5e':'#8a9a52')}}
  b+=ell(39.5,47.5,1,ink)+ell(36,44,7.5,G)+(FR?ell(36,44,2.2,FR.band):'')+ell(32.4,40.4,1.1,ink);
  for(let k=0;k<(t>=2?44:32);k++){const a=k/(t>=2?44:32)*6.283;b+=`<circle cx="${(cx+Math.cos(a)*36).toFixed(1)}" cy="${(cy+Math.sin(a)*44).toFixed(1)}" r="${t>=2?1.25:1}" fill="${FR?FR.stud:'#fff3c4'}" stroke="${ink}" stroke-width=".3"/>`}
- const img=PORTRAITS.has(p)?`<image href="portraits/${p}.jpg" x="${cx-31}" y="${cy-39}" width="62" height="78" preserveAspectRatio="xMidYMid slice" clip-path="url(#${u}c)"/>`+ell(30.5,38.5,6,'#000','opacity=".35"'):`<g clip-path="url(#${u}c)"><rect x="${cx-31}" y="${cy-39}" width="62" height="78" fill="${(NAT[nat]||NAT.ang).c1}"/><path d="M${cx-18} ${cy-22}H${cx+18}V${cy+4}Q${cx+18} ${cy+24} ${cx} ${cy+32}Q${cx-18} ${cy+24} ${cx-18} ${cy+4}Z" fill="${(NAT[nat]||NAT.ang).c2}" stroke="${ink}"/>${(natFlag(nat||'ang',cx-12,cy-12,24,15)||'').replace(/class="t"/g,'fill="none" stroke="#2a1e10"').replace('class="flag"','')}</g>`;
+ const img=p[0]==='@'?'':PORTRAITS.has(p)?`<image href="portraits/${p}.jpg" x="${cx-31}" y="${cy-39}" width="62" height="78" preserveAspectRatio="xMidYMid slice" clip-path="url(#${u}c)"/>`+ell(30.5,38.5,6,'#000','opacity=".35"'):`<g clip-path="url(#${u}c)"><rect x="${cx-31}" y="${cy-39}" width="62" height="78" fill="${(NAT[nat]||NAT.ang).c1}"/><path d="M${cx-18} ${cy-22}H${cx+18}V${cy+4}Q${cx+18} ${cy+24} ${cx} ${cy+32}Q${cx-18} ${cy+24} ${cx-18} ${cy+4}Z" fill="${(NAT[nat]||NAT.ang).c2}" stroke="${ink}"/>${(natFlag(nat||'ang',cx-12,cy-12,24,15)||'').replace(/class="t"/g,'fill="none" stroke="#2a1e10"').replace('class="flag"','')}</g>`;
  // szczyt
  const TOP={cross:`<path d="M${cx-11} 14L${cx+11} 34M${cx+11} 14L${cx-11} 34" stroke="#b0302a" stroke-width="4" stroke-linecap="round"/><path d="M${cx-11} 14L${cx+11} 34M${cx+11} 14L${cx-11} 34" stroke="${ink}" stroke-width=".5"/>`,
   ochrist:`<path d="M${cx-3} 10h6v8h8v6h-8v10h-6v-10h-8v-6h8z" fill="#b0302a" stroke="${ink}" stroke-width=".6"/><path d="M${cx-1} 13h2v18h-2zM${cx-6} 20h12v2h-12z" fill="#fff"/>`,
@@ -1378,7 +1398,7 @@ function bossFrame(t,p,state,nat){
  // dół: muszla / kartusz
  f+=`<path d="M${cx-9} 118Q${cx} 134 ${cx+9} 118Z" fill="${G}" stroke="${ink}" stroke-width=".6"/>`;for(let k=-2;k<=2;k++)f+=`<path d="M${cx} 118L${cx+k*3.4} 129" stroke="${ink}" stroke-width=".4"/>`;
  if(state==='dead')f+=`<g filter="url(#${u}x)" opacity=".92"><path d="M${cx-24} ${cy-30}L${cx+22} ${cy+30}M${cx+24} ${cy-28}L${cx-22} ${cy+32}" stroke="#8e130c" stroke-width="8" stroke-linecap="round"/><path d="M${cx-10} ${cy+14}q1 8 -1 14M${cx+16} ${cy+22}q1 5 0 9M${cx-14} ${cy+30}q1 6 -1 10" stroke="#8e130c" stroke-width="2.4" stroke-linecap="round"/></g>`;
- return `<svg class="bframe t${t} ${state||''}" viewBox="${t>=4?'-36 -34 192 220':'-6 -6 132 160'}" aria-hidden="true">${d}${b}${img}${f}</svg>`;
+ return `<svg class="bframe t${t} ${state||''}" viewBox="${t>=4?'-36 -34 192 220':'-6 -6 132 160'}" aria-hidden="true">${d}${p==='@f'?'':b}${img}${p==='@b'?'':f}</svg>`;
 }
 function redX(){return `<svg class="rx" viewBox="0 0 40 40" aria-hidden="true"><g filter="url(#bloodx)"><path d="M7 6L33 35M34 7L6 34" stroke="#8e130c" stroke-width="6" stroke-linecap="round"/><path d="M11 25q1 6 -1 10M28 28q1 4 0 8" stroke="#8e130c" stroke-width="2" stroke-linecap="round"/></g></svg>`}
 
@@ -1774,6 +1794,7 @@ function stageEnsure(){
   if(ptrs.size===1){const [p]=[...ptrs.values()];drag={x:p.x,y:p.y,cx:S.cam.x,cy:S.cam.y}}
   if(ptrs.size===0){if(drag&&moved<=5&&!S.locked){const t=e.target.closest('button,a,.bcard');if(!t){const r=st.getBoundingClientRect(),w=toWorld(e.clientX-r.left,e.clientY-r.top);S.onTap&&S.onTap(w)}}drag=null;if(moved>5){S.suppress=performance.now()}}};
  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+ st.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||ptrs.size||S.locked||!S.follow)return;const r=st.getBoundingClientRect();S.follow(toWorld(e.clientX-r.left,e.clientY-r.top))});
  st.addEventListener('click',e=>{if(S.suppress&&performance.now()-S.suppress<300){e.stopPropagation();e.preventDefault()}},true);
  st.addEventListener('scroll',()=>{if(st.scrollLeft||st.scrollTop){st.scrollLeft=0;st.scrollTop=0}});
  let wheelPad=0;st.addEventListener('wheel',e=>{if(S.locked)return;e.preventDefault();const r=st.getBoundingClientRect(),k=e.deltaMode===1?16:1,dx=e.deltaX*k,dy=e.deltaY*k;
@@ -1944,13 +1965,14 @@ function campaignBoard(s,e,r,quiet){
   m+=`<div class="mk me" id="myship" data-x="${store.ship[0]}" data-y="${store.ship[1]}" data-ay="calc(-100% + 42px)"><span class="bship"><i class="wake"></i>${myShipSVG(skinCls('map'),skinModel('map'))}</span><span class="mname">Twój okręt</span></div>`;
   m+=true?`<div class="mk cove shopmk" data-x="${COVE[0]+38}" data-y="${COVE[1]+34}" data-ay="-30%"><button class="mkin" id="shopbtn"><span class="chestic">${chestSVG(false)}</span><span class="mname big">Kryjówka · sklep</span></button></div>`
    :`<div class="mk cove" data-x="${COVE[0]+30}" data-y="${COVE[1]+34}" data-ay="-30%"><span class="mname big">Kryjówka</span></div>`;
-  S.mark.innerHTML=m;placeMarks();
+  S.mark.innerHTML=m;lobbyRender();placeMarks();
   S.mark.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{const a=+b.dataset.act;if(!unl(actIdx(a)[0]))return toast('Ta eskadra jest jeszcze poza zasięgiem — pokonaj poprzednią.');focus=a;esel=null;campZoom={mode:sp.mode,a};sel=null;actView(sp,a,1300);const [x,y]=sp.pos(a).boss,Wd=buildWorld(),off=[[-140,-60],[-150,80],[140,90],[0,130],[-90,140],[120,-100]].find(([dx,dy])=>Wd.isSea(x+dx,y+dy))||[-60,30];sailTo(x+off[0],y+off[1]);mk();panel()});
   S.mark.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{sel=+b.dataset.l;esel=null;focus=L0[sel].act;campZoom={mode:sp.mode,a:focus};mk();panel()});
   S.mark.querySelectorAll('[data-esq]').forEach(b=>b.onclick=()=>{esel=+b.dataset.esq;focus=null;const q=LG().endless.sq.find(x=>x.id===esel);flyTo(q.x,q.y+60,1.4,1200);sailTo(q.x-120,q.y+40);mk();panel()});
   const sb=$('#shopbtn');if(sb)sb.onclick=()=>{const [sx,sy]=COVE,W=buildWorld(),off=[[40,40],[-40,40],[60,-20],[0,60]].find(([dx,dy])=>W.isSea(sx+dx,sy+dy))||[40,40];sailTo(sx+off[0],sy+off[1]);setTimeout(()=>shop(()=>mk()),350)};
  };
- S.onTap=([x,y])=>{const Wd=buildWorld();if(!Wd.isSea(x,y))return toast('Tam jest ląd, kapitanie.');sailTo(x,y)};
+ S.onTap=([x,y])=>{const Wd=buildWorld();if(!Wd.isSea(x,y))return toast('Tam jest ląd, kapitanie.');sailTo(x,y,()=>lobbyTrack())};
+ S.follow=matchMedia('(hover:hover) and (pointer:fine)').matches?([x,y])=>shipFollow(x,y):null;
  const panel=()=>{
   const P=$('#cpanel');if(!P)return;
   if(esel){const q=LG().endless.sq.find(x=>x.id===esel),cfg=endlessCfg(q),N=NAT[q.nat];P.hidden=false;P.classList.remove('ptop');
@@ -2601,6 +2623,64 @@ async function rankingPage(){crumbs([['Ranking']]);if(NOACC){app.innerHTML='<h1 
   box.innerHTML=`<table class="rank"><thead><tr><th>#</th><th>Kapitan</th><th class="n">Wygrane</th><th class="n">Celność</th><th class="n">★</th><th class="n">Osiągn.</th></tr></thead><tbody>${data.map((x,i)=>`${gap(data,i,6)}<tr class="${x.user_id===ACC.uid?'me':''}${x.rank<=3?' top'+x.rank:''}"><td class="rkn">${x.rank}</td><td><span class="rkp">${avatarHTML({id:x.user_id,avatar_v:x.avatar_v,emblem:x.emblem},34)}<span><b class="rkg">${esc(x.nick)}</b>${x.guild?`<small class="rkgl">${bannerSVG(x.banner,12,'mini')}${esc(x.guild)}</small>`:''}</span></span></td><td class="n">${x.wins}</td><td class="n">${x.battles?x.accuracy+'%':'—'}</td><td class="n">${x.stars}</td><td class="n">${x.ach}</td></tr>`).join('')}</tbody></table>`}
  catch(er){if(document.contains(box))box.innerHTML=`<p class="note">${esc(errText(er))}</p>`}
 }
+/* ===================== LOBBY: statki graczy online + statek za kursorem ===================== */
+const FOL={raf:0,tx:0,ty:0,last:0,st:0,wp:null,wt:0,wx:0,wy:0};
+function shipFollow(x,y){const me=$('#myship');if(!me)return;FOL.tx=x;FOL.ty=y;if(!FOL.raf){FOL.last=0;FOL.raf=requestAnimationFrame(folStep)}}
+function folStop(me){FOL.raf=0;FOL.last=0;FOL.wp=null;if(me){me.classList.remove('following');const x=+me.dataset.x,y=+me.dataset.y;store.ship=[x,y];clearTimeout(FOL.st);FOL.st=setTimeout(()=>{save();lobbyTrack()},700)}}
+function folStep(now){const me=$('#myship');if(!me||!STAGE||STAGE.locked||!STAGE.follow)return folStop(me);
+ if(me.classList.contains('sailing')){FOL.last=now;FOL.wp=null;FOL.raf=requestAnimationFrame(folStep);return}
+ const dt=FOL.last?Math.min(50,now-FOL.last):16;FOL.last=now;const x=+me.dataset.x,y=+me.dataset.y;
+ if(Math.hypot(FOL.tx-x,FOL.ty-y)<5)return folStop(me);
+ // trasa po wodzie: przeliczana gdy cel się przesunie albo co 0,5 s
+ if(!FOL.wp||now-FOL.wt>500&&Math.hypot(FOL.tx-FOL.wx,FOL.ty-FOL.wy)>12){FOL.wt=now;FOL.wx=FOL.tx;FOL.wy=FOL.ty;let P;try{P=seaPath([[x,y],[FOL.tx,FOL.ty]])}catch(e){P=[[x,y],[FOL.tx,FOL.ty]]}FOL.wp=P.slice(1)}
+ while(FOL.wp.length>1&&Math.hypot(FOL.wp[0][0]-x,FOL.wp[0][1]-y)<8)FOL.wp.shift();
+ const [gx,gy]=FOL.wp[0]||[FOL.tx,FOL.ty],dx=gx-x,dy=gy-y,d=Math.hypot(dx,dy),rem=Math.hypot(FOL.tx-x,FOL.ty-y);
+ if(d<1){if(FOL.wp.length<=1)return folStop(me);FOL.wp.shift();FOL.raf=requestAnimationFrame(folStep);return}
+ const sp=Math.min(d,(.16+Math.min(rem,700)/700*.3)*dt),W=buildWorld();let nx=x+dx/d*sp,ny=y+dy/d*sp;
+ if(!W.isSea(nx,ny)){if(W.isSea(nx,y))ny=y;else if(W.isSea(x,ny))nx=x;else return folStop(me)}
+ me.dataset.x=nx;me.dataset.y=ny;if(Math.abs(dx)>2)me.classList.toggle('flip',dx<0);me.classList.add('following');placeMarks();FOL.raf=requestAnimationFrame(folStep)}
+
+const LOB={ch:null,on:false,tracked:false,st:{},prof:{},pend:new Set(),last:0,tq:null,card:null};
+function lobbyOK(){return !NOACC&&!(TESTMODE&&!lsGet('powtorki-lobby-test'))}
+async function lobbyStart(){if(!lobbyOK()||LOB.ch)return;try{await Acc.lib();if(!ACC.sb||LOB.ch)return;
+ const key=legit()&&ACC.uid?ACC.uid:'g'+Math.random().toString(36).slice(2,10);
+ LOB.ch=ACC.sb.channel('lobby',{config:{presence:{key}}});
+ LOB.ch.on('presence',{event:'sync'},lobbySync).subscribe(s=>{if(s==='SUBSCRIBED'){LOB.on=true;lobbyTrack(true)}else if(s==='CLOSED'||s==='CHANNEL_ERROR'){LOB.on=false}})}catch(e){}}
+function lobbyRestart(){try{if(LOB.ch&&ACC.sb)ACC.sb.removeChannel(LOB.ch)}catch(e){}LOB.ch=null;LOB.on=false;LOB.tracked=false;LOB.st={};lobbyRender();lobbyStart()}
+function lobbyTrack(force){if(!LOB.ch||!LOB.on)return;
+ if(!legit()){if(LOB.tracked){LOB.tracked=false;LOB.ch.untrack().catch(()=>{})}return}
+ const now=Date.now(),wait=4000-(now-LOB.last);clearTimeout(LOB.tq);if(!force&&wait>0){LOB.tq=setTimeout(()=>lobbyTrack(true),wait);return}
+ const [x,y]=store.ship||COVE;LOB.last=now;LOB.tracked=true;LOB.ch.track({x:Math.round(x),y:Math.round(y)}).catch(()=>{})}
+function lobbySync(){if(!LOB.ch)return;const ps=LOB.ch.presenceState(),st={};
+ for(const k in ps){if(k===ACC.uid||!/^[0-9a-f-]{36}$/.test(k))continue;const p=(ps[k]||[])[0];if(p&&isFinite(p.x)&&isFinite(p.y))st[k]={x:+p.x,y:+p.y}}
+ LOB.st=st;const need=Object.keys(st).filter(k=>!LOB.prof[k]&&!LOB.pend.has(k)).slice(0,60);
+ if(need.length&&ACC.sb){need.forEach(k=>LOB.pend.add(k));ACC.sb.rpc('get_lobby_profiles',{p_ids:need}).then(({data})=>{(data||[]).forEach(p=>LOB.prof[p.id]=p);need.forEach(k=>LOB.pend.delete(k));lobbyRender()},()=>need.forEach(k=>LOB.pend.delete(k)))}
+ lobbyRender()}
+function skinOf(id){const k=SKINS.find(x=>x.id===id);return k?{cls:`sk skin-${k.id}${k.fx?' fx-'+k.fx:''}`,model:k.model||null,n:k.n}:{cls:'',model:null,n:'Zwykły okręt'}}
+function lobbyRender(){const S=STAGE;if(!S)return;const mine=S.mark.querySelector('#myship'),old=new Map([...S.mark.querySelectorAll('[data-lob]')].map(e=>[e.dataset.lob,e]));
+ if(mine&&!S.locked){const [mx,my]=store.ship||COVE,gid=ACC.guild&&ACC.guild.id;
+  const ids=Object.keys(LOB.st).filter(k=>LOB.prof[k]).sort((a,b)=>Math.hypot(LOB.st[a].x-mx,LOB.st[a].y-my)-Math.hypot(LOB.st[b].x-mx,LOB.st[b].y-my)).slice(0,40);
+  for(const id of ids){const P=LOB.prof[id],p=LOB.st[id];let el=old.get(id);old.delete(id);const mate=!!(gid&&P.guild_id===gid);
+   if(!el){const k=skinOf(P.skin);el=document.createElement('div');el.className='mk me other';el.dataset.lob=id;el.dataset.x=p.x;el.dataset.y=p.y;el.dataset.ay='calc(-100% + 42px)';
+    el.innerHTML=`<button class="mkin" aria-label="Okręt gracza ${esc(P.nick)}"><span class="bship"><i class="wake"></i>${myShipSVG(k.cls,k.model)}</span><span class="mname">${P.banner?bannerSVG(P.banner,11,'mini'):''}${esc(P.nick)}</span></button>`;
+    el.querySelector('button').onclick=ev=>{ev.stopPropagation();lobbyCard(id)};S.mark.appendChild(el);el._tx=p.x;el._ty=p.y}
+   else if(el._tx!==p.x||el._ty!==p.y){el._tx=p.x;el._ty=p.y;glideMark(el,p.x,p.y)}
+   el.classList.toggle('mate',mate)}}
+ old.forEach(e=>e.remove());placeMarks()}
+function glideMark(el,x,y){const ox=+el.dataset.x,oy=+el.dataset.y;let path;try{path=seaPath([[ox,oy],[x,y]])}catch(e){path=[[ox,oy],[x,y]]}
+ const seg=[];let tot=0;for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);tot+=l}
+ if(tot<1)return;const dur=Math.min(8000,500+tot/.3),t0=performance.now();cancelAnimationFrame(el._a);el.classList.add('sailing');
+ const step=now=>{if(!el.isConnected)return;const t=Math.min(1,(now-t0)/dur),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;let d=e*tot,k=0;while(k<seg.length-1&&d>seg[k]){d-=seg[k];k++}
+  const A=path[k],B=path[k+1]||A,u=seg[k]?Math.min(1,d/seg[k]):1;el.dataset.x=A[0]+(B[0]-A[0])*u;el.dataset.y=A[1]+(B[1]-A[1])*u;if(Math.abs(B[0]-A[0])>.5)el.classList.toggle('flip',B[0]<A[0]);placeMarks();
+  if(t<1)el._a=requestAnimationFrame(step);else el.classList.remove('sailing')};el._a=requestAnimationFrame(step)}
+function lobbyCard(id){const P=LOB.prof[id];if(!P)return;if(LOB.card)LOB.card.remove();const k=skinOf(P.skin),mate=ACC.guild&&P.guild_id===ACC.guild.id;
+ const c=document.createElement('div');c.className='lobcard';c.setAttribute('role','dialog');
+ c.innerHTML=`<button class="gdx" aria-label="Zamknij">×</button>${avatarHTML(P,52)}<div><b>${esc(P.nick)}</b>${P.guild?`<span class="lcg">${bannerSVG(P.banner,14,'mini')}${esc(P.guild)}${mate?' · twoja gildia':''}</span>`:''}<span>${P.wins} wygranych · celność ${P.accuracy}%</span><span>Okręt: <b>${esc(k.n)}</b></span></div>`;
+ document.body.appendChild(c);LOB.card=c;c.querySelector('.gdx').onclick=()=>{c.remove();LOB.card=null};clearTimeout(c._t);c._t=setTimeout(()=>{if(c.isConnected)c.remove()},7000)}
+if(TESTMODE)window.__framed=(id,f)=>{FRAMED[id]=f};
+if(TESTMODE)window.__fol=()=>({f:!!(STAGE&&STAGE.follow),raf:FOL.raf,tx:FOL.tx,ty:FOL.ty,locked:STAGE&&STAGE.locked});
+if(TESTMODE)window.__lobbyFake=(st,prof)=>{LOB.st=st;Object.assign(LOB.prof,prof);lobbyRender()};
+
 /* ===================== GILDIE ===================== */
 const TINCT={or:['Złoto','#d6a93c'],argent:['Srebro','#ece7da'],gules:['Czerwień','#b3312b'],azure:['Błękit','#2c5d9b'],vert:['Zieleń','#3d7a47'],sable:['Czerń','#23201e'],purpure:['Purpura','#6e3b7c'],tenne:['Miedź','#c4692c'],celeste:['Lazur','#7fb0d4']};
 const BSHAPE={rect:['Prosty','M6 10H94V128H6Z'],swallow:['Jaskółczy ogon','M6 10H94V136L50 110L6 136Z'],pennant:['Grot','M6 10H94V98L50 138L6 98Z'],tongue:['Zębaty','M6 10H94V134L79 120L65 134L50 120L35 134L21 120L6 134Z']};
@@ -2747,7 +2827,7 @@ function sbxBar(){let b=$('#sbxbar');if(!ACC.sandbox){if(b)b.remove();return}
  $('#sbxt').onclick=()=>{const h=location.hash.slice(1).split('-');let s=null,e=null;if(h[0]==='e'){const f=find(h[1],h[2]);s=f.s;e=f.e}devMenu(s,e,s&&e?rec(s.id+'/'+e.id):null,()=>{campZoom=null;route()})};
  $('#sbxo').onclick=()=>Acc.setSandbox(false)}
 function route(){
- clearTimeout(timer);KEY=null;$('#modal').hidden=true;clearWorld();boardMode(false);if(STAGE){STAGE.locked=false;STAGE.el.classList.remove('battling');STAGE.onResize=null;STAGE.onTap=null;clearBattleTile()}
+ clearTimeout(timer);KEY=null;$('#modal').hidden=true;clearWorld();boardMode(false);if(STAGE){STAGE.locked=false;STAGE.el.classList.remove('battling');STAGE.onResize=null;STAGE.onTap=null;STAGE.follow=null;clearBattleTile()}
  const h=location.hash.slice(1).split('-');document.body.classList.toggle('compact',h[0]==='e'||h[0]==='t');sbxBar();
  if(h[0]==='e'){const {s,e}=find(h[1],h[2]);if(e)return exam(s,e)}
  if(h[0]==='t'){const {s,e}=find(h[1],h[2]);if(e)return topicPage(s,e,+h[3],h[4]!=null?+h[4]:null)}
@@ -2760,7 +2840,7 @@ function route(){
 window.addEventListener('hashchange',()=>{route();window.scrollTo({top:0})});
 document.addEventListener('click',ev=>{const l=ev.target.closest&&ev.target.closest('a[href^="#"]');if(l&&l.getAttribute('href')===location.hash){ev.preventDefault();route();window.scrollTo({top:0})}});
 document.body.insertAdjacentHTML('beforeend','<div class="sframe pgframe" aria-hidden="true"><i class="fl"></i><i class="fr"></i><i class="fb"></i><b class="c1"></b><b class="c2"></b></div>');
-route();Acc.chip();Acc.init();
+route();Acc.chip();Acc.init();setTimeout(lobbyStart,1500);setTimeout(framesLoad,600);
 setTimeout(()=>{paintMaps();paintHeader()},30);
 window.__dbg=()=>({cam:STAGE&&STAGE.cam,tiles:STAGE?[...STAGE.tile.children].map(i=>i.style.cssText):[],key:STAGE&&STAGE.tileKey,locked:STAGE&&STAGE.locked,bp:BATTLEPOS[2],ss:STAGE&&stageSize()});
 }
