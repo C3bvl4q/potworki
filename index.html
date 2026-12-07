@@ -1549,6 +1549,7 @@ function battle(s,e,cfg,me){
   let pq=prep(B.pool[B.pi++]);const opt={};
   if(B.trickQ>0&&!pq.multi&&pq.opts.filter(o=>!o.ok).length>=1){pq.inv=true;B.trickQ--;meta='PODSTĘP: wskaż odpowiedź BŁĘDNĄ · '+meta}
   if(B.clockQ>0){opt.limit=12;B.clockQ--}
+  if(def){opt.limit=LV&&LV.boss?3:10;meta+=` · ${opt.limit} s na unik`}
   if(!def&&Math.random()<.02)opt.golden=1;
   if(pq.inv||opt.limit)render();
   const m=$('#mbox');m.classList.toggle('def',def);$('#modal').hidden=false;
