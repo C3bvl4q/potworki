@@ -449,6 +449,11 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 @keyframes bobh{0%,100%{transform:none}30%{transform:translateY(-1.6px) rotate(-1deg)}65%{transform:translateY(.6px) rotate(.6deg)}}
 @media (pointer:coarse),(prefers-reduced-motion:reduce){.smark .bship>svg,.smark .mship>svg{animation:none}}
 .chestbig.small svg{filter:grayscale(.75) sepia(.35) brightness(.82) contrast(.95);transform:scale(.78)}
+.fwrap{margin:-4px 0 12px}.fswitch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font:600 13px Cinzel,Georgia,serif;letter-spacing:.04em;user-select:none;min-height:36px}
+.fswitch input{position:absolute;opacity:0;width:1px;height:1px}.fsl{width:42px;height:24px;border-radius:12px;background:color-mix(in srgb,var(--ink) 25%,transparent);border:1px solid var(--ink);position:relative;transition:background .2s;flex:none}
+.fsl::after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px #0005;transition:transform .2s}
+.fswitch input:checked+.fsl{background:var(--gold)}.fswitch input:checked+.fsl::after{transform:translateX(18px)}.fswitch input:focus-visible+.fsl{outline:2px solid var(--gold);outline-offset:2px}
+.fbox{margin-top:8px;padding:10px 14px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--card));font-size:17px;overflow-x:auto}
 .gbtn .banner.mini{margin:-6px 8px -6px -4px}.banner{display:block;flex:none;overflow:visible}.banner.mini{display:inline-block;vertical-align:middle}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-bottom:20px}
 .bned{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin:4px 0 8px}.bnprev{position:sticky;top:12px;padding:10px 14px 4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card));border:1px solid var(--line)}
@@ -675,6 +680,22 @@ const GEN={
  chf(){const C=ri(5,30)*10000,i=ri(2,7)/100,s0=rf(4.2,4.8,2),s1=+(s0+rf(-.3,.8,2)).toFixed(2),K=C*(1+i)*s1/(C*s0)-1;
   return mkQ(`Kredyt $${C.toLocaleString('pl-PL')}$ CHF na $${pl(i*100,0)}\\%$ rocznie, kurs początkowy $${pl(s0)}$ PLN/CHF, spłata po roku przy kursie $${pl(s1)}$ PLN/CHF. Ile wynosi koszt kredytu w PLN?`,pct(K),[pct(i),pct(s1/s0-1),pct(i+(s1/s0-1)*.5)])}};
 const realQ=q=>q&&q.gen?GEN[q.gen]():q;
+/* wzory do pytań obliczeniowych — przełącznik „Pokaż wzór” w pytaniu */
+const FORM={
+ ponzi:'Liczba nowych osób na poziomie $n$: $N_n=k^n$ ($k$ – ilu nowych wciąga każdy uczestnik)',
+ loan:'Stopa $r$ (tygodniowa) spełnia: $P-\\text{prowizja}-\\text{ubezp.}=A\\cdot\\frac{1-(1+r)^{-m}}{r}$; w skali roku $\\approx r\\cdot 52$',
+ rates:'Prosta: $r=\\frac{FV/PV-1}{n}$ · efektywna: $r=\\left(\\frac{FV}{PV}\\right)^{1/n}-1$ · logarytmiczna: $r=\\frac{\\ln(FV/PV)}{n}$',
+ decomp:'$r=r_i+r_r+l_p+r_p$',
+ infl:'$r_i=(1+r_{i1})(1+r_{i2})\\cdots(1+r_{i12})-1$',
+ invq:'Odwrócenie kwotowania: $\\text{bid}_{B/A}=\\frac{1}{\\text{ask}_{A/B}}$, $\\text{ask}_{B/A}=\\frac{1}{\\text{bid}_{A/B}}$',
+ pips:'1 pips $=0{,}0001$ kursu: $\\text{pipsy}=\\frac{S_1-S_0}{0{,}0001}$',
+ irp:'$F=S\\cdot\\frac{1+r}{1+r^*}$',
+ nbp1:'Kurs kupna $=$ kurs średni $\\cdot 0{,}99$; kurs sprzedaży $=$ kurs średni $\\cdot 1{,}01$',
+ dcf:'$V=\\sum_{t=1}^{n}\\frac{CF_t}{(1+r)^t}$',
+ pe:'$V=\\frac{P}{E}\\cdot E$ (mnożnik podobnych spółek × zysk na akcję)',
+ arb:'Zysk $=n\\cdot(P_B-P_A)$ — kupujesz tam, gdzie taniej, sprzedajesz tam, gdzie drożej',
+ fxret:'$R=\\frac{V_1\\cdot S_1}{X}-1$ ($V_1$ – wartość w walucie na koniec, $S_1$ – kurs na koniec, $X$ – zainwestowane PLN)',
+ chf:'$K=\\frac{C\\,(1+i)\\cdot S_1}{C\\cdot S_0}-1$ (spłata w PLN względem otrzymanej kwoty w PLN)'};
 /* wzory: przecinek dziesiętny w KaTeX bez spacji */
 const fixMath=t=>typeof t==='string'?t.replace(/\$([^$]+)\$/g,m=>m.replace(/(\d),(\d)/g,'$1{,}$2')):t;
 function loadKatex(){if(window.__ktx)return;window.__ktx=1;const l=document.createElement('link');l.rel='stylesheet';l.href='katex/katex.css';document.head.appendChild(l);const sc=document.createElement('script');sc.src='katex/katex.js';sc.async=true;sc.onload=()=>{const q=window.__mathQ||[];window.__mathQ=[];q.forEach(f=>f())};document.head.appendChild(sc)}
@@ -685,7 +706,7 @@ const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ok=(q,i)=>Array.isArray(q.c)?q.c.includes(i):q.c===i;
-const prep=q0=>{const q=realQ(q0),fx=t=>fixMath(String(t).replace(/\$([-\d\s.,\u00a0]+)\$/g,'$1')).replace(/\$([^$]+)\$/g,m=>m.replace(/\u00a0/g,'\\,'));return {q:fx(q.q),src:q,multi:Array.isArray(q.c)&&q.c.length>1,opts:shuffle(q.a.map((t,i)=>({t:fx(t),ok:ok(q,i)})))}};
+const prep=q0=>{const q=realQ(q0),gen=q0&&q0.gen,fx=t=>fixMath(String(t).replace(/\$([-\d\s.,\u00a0]+)\$/g,'$1')).replace(/\$([^$]+)\$/g,m=>m.replace(/\u00a0/g,'\\,'));return {gen,q:fx(q.q),src:q,multi:Array.isArray(q.c)&&q.c.length>1,opts:shuffle(q.a.map((t,i)=>({t:fx(t),ok:ok(q,i)})))}};
 /* ===== Konta, zapis na serwerze, piaskownica (dev) ===== */
 const SUPA_URL='https://zmxdaivkyobhycnruhai.supabase.co';
 const NOACC=false;
@@ -939,9 +960,9 @@ addEventListener('keydown',ev=>{if(ev.key==='Escape'&&hubMenu.open&&$('#cmp'))hu
 /* ===== Pytanie (wspólne) ===== */
 function ask(el,pq,meta,nextLabel,done,progress,opt={}){
  let picked=new Set(),locked=false,tick=null,gold=!!opt.golden,gt=null;el.classList.toggle('golden',gold);
- el.innerHTML=`${gold?'<div class="gq"><span class="gtag"><span class="coin"></span> Złote pytanie · +20 dublonów · <b class="gs">15</b> s</span><div class="gbar"><i></i></div></div>':''}${progress!=null?`<div class="prog"><i style="width:${progress}%"></i></div>`:''}${opt.limit?`<div class="tbar"><i></i></div>`:''}<p class="qmeta">${esc(meta)}${pq.multi?' · wielokrotny wybór':''}</p><h2 class="qtext">${esc(pq.q)}</h2>${pq.inv?'<p class="inv">Wskaż odpowiedź <b>BŁĘDNĄ</b> — poprawna to pułapka.</p>':''}
+ el.innerHTML=`${gold?'<div class="gq"><span class="gtag"><span class="coin"></span> Złote pytanie · +20 dublonów · <b class="gs">15</b> s</span><div class="gbar"><i></i></div></div>':''}${progress!=null?`<div class="prog"><i style="width:${progress}%"></i></div>`:''}${opt.limit?`<div class="tbar"><i></i></div>`:''}<p class="qmeta">${esc(meta)}${pq.multi?' · wielokrotny wybór':''}</p><h2 class="qtext">${esc(pq.q)}</h2>${pq.gen&&FORM[pq.gen]?`<div class="fwrap"><label class="fswitch"><input type="checkbox" class="fsw"${store.fshow?' checked':''}><span class="fsl" aria-hidden="true"></span>Pokaż wzór</label><div class="fbox"${store.fshow?'':' hidden'}>${esc(FORM[pq.gen].replace(/\$([^$]+)\$/g,(m,x)=>'$\\displaystyle '+x+'$'))}</div></div>`:''}${pq.inv?'<p class="inv">Wskaż odpowiedź <b>BŁĘDNĄ</b> — poprawna to pułapka.</p>':''}
  <div class="opts">${pq.opts.map((o,i)=>`<button class="opt" data-i="${i}"${TESTMODE&&!!o.ok!==!!pq.inv?' data-ok="1"':''}><span class="k">${'ABCDEFGH'[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div><div class="qfoot"></div>`;
- renderMath(el);const foot=el.querySelector('.qfoot'),btns=[...el.querySelectorAll('.opt')];
+ renderMath(el);const fsw=el.querySelector('.fsw');if(fsw)fsw.onchange=()=>{store.fshow=fsw.checked;save();el.querySelector('.fbox').hidden=!fsw.checked};const foot=el.querySelector('.qfoot'),btns=[...el.querySelectorAll('.opt')];
  const chkBtn=()=>{foot.innerHTML=`<span class="note">Zaznacz wszystkie poprawne</span><button class="btn pri" ${picked.size?'':'disabled'}>Sprawdź</button>`;foot.querySelector('button').onclick=()=>check()};
  const check=(timeout)=>{
   if(locked)return;locked=true;clearInterval(tick);clearInterval(gt);
