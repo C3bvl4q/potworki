@@ -89,6 +89,39 @@ create table if not exists public.sandbox(
   constraint sandbox_size check (octet_length(data::text) < 400000)
 );
 
+-- ---------- Gildie ----------
+create table if not exists public.guilds(
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  code text not null,
+  banner jsonb not null default '{}'::jsonb,
+  leader uuid references public.profiles(id) on delete set null,
+  stats jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists guilds_name_uq on public.guilds(lower(name));
+create unique index if not exists guilds_code_uq on public.guilds(code);
+create table if not exists public.guild_members(
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  guild_id uuid not null references public.guilds(id) on delete cascade,
+  joined_at timestamptz not null default now()
+);
+create index if not exists guild_members_g on public.guild_members(guild_id);
+create table if not exists public.guild_ach(
+  guild_id uuid not null references public.guilds(id) on delete cascade,
+  key text not null,
+  tier int not null,
+  base numeric not null default 0,   -- wartość licznika w chwili zdobycia (ulepszenia liczą się od tego momentu)
+  at timestamptz not null default now(),
+  primary key(guild_id, key)
+);
+alter table public.guild_ach add column if not exists base numeric not null default 0;
+-- artefakty gildii: wypadają z bossów (poziom I), ulepszają się grindem (licznik od zdobycia ≥ thr[1] → II, ≥ thr[2] → III)
+create table if not exists public.cat_gart(
+  key text primary key, ord int not null, name text not null, ach text not null, stat text not null,
+  thr int[] not null, eff text not null, val numeric[] not null, info text not null
+);
+
 -- ---------- Uprawnienia i RLS ----------
 alter table public.profiles enable row level security;
 alter table public.state enable row level security;
@@ -101,10 +134,15 @@ alter table public.cat_nauka enable row level security;
 alter table public.cat_quiz enable row level security;
 alter table public.cat_skins enable row level security;
 alter table public.cat_ach enable row level security;
+alter table public.guilds enable row level security;
+alter table public.guild_members enable row level security;
+alter table public.guild_ach enable row level security;
+alter table public.cat_gart enable row level security;
 
 revoke all on public.profiles, public.state, public.battles, public.quizzes, public.achievements, public.sandbox,
-  public.cat_levels, public.cat_nauka, public.cat_quiz, public.cat_skins, public.cat_ach from anon, authenticated;
-grant select on public.cat_levels, public.cat_nauka, public.cat_quiz, public.cat_skins, public.cat_ach to anon, authenticated;
+  public.cat_levels, public.cat_nauka, public.cat_quiz, public.cat_skins, public.cat_ach,
+  public.guilds, public.guild_members, public.guild_ach, public.cat_gart from anon, authenticated;
+grant select on public.cat_levels, public.cat_nauka, public.cat_quiz, public.cat_skins, public.cat_ach, public.cat_gart to anon, authenticated;
 -- profiles: brak bezpośredniego odczytu (loginy nie wyciekają); nick/emblemat idą przez get_leaderboard i load_state
 grant select on public.profiles, public.state, public.battles, public.quizzes, public.achievements to authenticated;
 grant select, insert, update, delete on public.sandbox to authenticated;
@@ -122,7 +160,7 @@ create policy ach_own on public.achievements for select to authenticated using (
 drop policy if exists sandbox_own on public.sandbox;
 create policy sandbox_own on public.sandbox for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 do $$ declare t text; begin
-  foreach t in array array['cat_levels','cat_nauka','cat_quiz','cat_skins','cat_ach'] loop
+  foreach t in array array['cat_levels','cat_nauka','cat_quiz','cat_skins','cat_ach','cat_gart'] loop
     execute format('drop policy if exists %I on public.%I', t||'_read', t);
     execute format('create policy %I on public.%I for select to anon, authenticated using (true)', t||'_read', t);
   end loop;
@@ -220,6 +258,58 @@ begin
   return got;
 end $$;
 
+-- ---------- Gildie: efekty artefaktów i liczniki ----------
+create or replace function public._gv(fx jsonb, k text) returns numeric language sql immutable set search_path = public as $$
+  select coalesce((fx->>k)::numeric, 0) $$;
+
+-- efekty artefaktów gildii gracza: {eff: wartość, members: n, guild: id} albo {}
+create or replace function public._gfx(u uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce((select coalesce(jsonb_object_agg(c.eff, c.val[a.tier]) filter (where c.eff is not null), '{}'::jsonb)
+      || jsonb_build_object('members', (select count(*) from public.guild_members m2 where m2.guild_id = m.guild_id), 'guild', m.guild_id)
+    from public.guild_members m
+    left join public.guild_ach a on a.guild_id = m.guild_id
+    left join public.cat_gart c on c.key = a.key
+    where m.user_id = u group by m.guild_id), '{}'::jsonb) $$;
+
+-- dodaje liczniki do gildii gracza i nadaje nowe poziomy artefaktów; zwraca np. {'kompas:2'}
+create or replace function public._gadd(u uuid, d jsonb) returns text[] language plpgsql security definer set search_path = public as $$
+declare g uuid; st jsonb; k text; v text; got text[] := '{}'; c record; t int;
+begin
+  select guild_id into g from public.guild_members where user_id = u;
+  if g is null then return got; end if;
+  select stats into st from public.guilds where id = g for update;
+  for k, v in select * from jsonb_each_text(d) loop
+    if v::numeric <> 0 then st := public._stat_add(st, k, v::numeric); end if;
+  end loop;
+  update public.guilds set stats = st where id = g;
+  for c in select cg.key, cg.stat, cg.thr, ga.tier, ga.base from public.guild_ach ga join public.cat_gart cg on cg.key = ga.key where ga.guild_id = g loop
+    t := 1;
+    for i in 1..coalesce(array_length(c.thr, 1), 0) loop
+      if coalesce((st->>c.stat)::numeric, 0) - c.base >= c.thr[i] then t := i + 1; end if;
+    end loop;
+    t := least(t, 3);
+    if t > c.tier then
+      update public.guild_ach set tier = t, at = now() where guild_id = g and key = c.key;
+      got := got || (c.key || ':' || t);
+    end if;
+  end loop;
+  return got;
+end $$;
+
+-- bardzo mała szansa na artefakt z wygranej z bossem (dla każdego członka gildii); tylko taki, którego gildia nie ma
+create or replace function public._gdrop(u uuid) returns text language plpgsql security definer set search_path = public as $$
+declare g uuid; k text; stt text; p numeric := coalesce(nullif(current_setting('powtorki.gdrop_p', true), '')::numeric, 0.01);
+begin
+  select guild_id into g from public.guild_members where user_id = u;
+  if g is null or random() >= p then return null; end if;
+  select c.key, c.stat into k, stt from public.cat_gart c
+    where not exists(select 1 from public.guild_ach a where a.guild_id = g and a.key = c.key) order by random() limit 1;
+  if k is null then return null; end if;
+  insert into public.guild_ach(guild_id, key, tier, base)
+    values (g, k, 1, coalesce((select (stats->>stt)::numeric from public.guilds where id = g), 0)) on conflict do nothing;
+  return k;
+end $$;
+
 -- ---------- API dla gry (RPC) ----------
 create or replace function public.load_state() returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -239,7 +329,9 @@ begin
   insert into public.state(user_id) values (u) on conflict do nothing;
   return jsonb_build_object('profile', jsonb_build_object('id', p.id, 'login', p.login, 'nick', p.nick, 'emblem', p.emblem,
            'avatar_v', p.avatar_v, 'is_admin', p.is_admin, 'nick_changed_at', p.nick_changed_at),
-         'state', public._state_json(u), 'server_time', now());
+         'state', public._state_json(u), 'server_time', now(),
+         'guild', (select jsonb_build_object('id', g.id, 'name', g.name, 'banner', g.banner, 'leader', g.leader = u)
+                   from public.guild_members m join public.guilds g on g.id = m.guild_id where m.user_id = u));
 end $$;
 
 create or replace function public.start_battle(p_campaign text, p_idx int, p_endless_lvl int default null) returns uuid
@@ -269,6 +361,7 @@ language plpgsql security definer set search_path = public as $$
 declare u uuid := public._me(); b public.battles; s public.state; L public.cat_levels; dur numeric; acc numeric; lost numeric;
   v_stars int := 0; old int; mul numeric; v_gold int := 0; ggold int := 0; v_cm numeric; reward text; ex text; obj jsonb;
   nxt int; maxidx int; subj text; newach text[]; n int := 12; foe int := 20;
+  fx jsonb; rep numeric; base int; extra int := 0; mp numeric; total int; gbonus int := 0; daily boolean := false; gach text[]; gdrop text;
 begin
   select * into b from public.battles where id = p_id and user_id = u for update;
   if not found then raise exception 'no_battle'; end if;
@@ -284,6 +377,8 @@ begin
   if dur < p_asked * 1.5 then raise exception 'too_fast'; end if;
 
   select * into s from public.state where user_id = u for update;
+  fx := public._gfx(u);
+  rep := case when fx ? 'replay' then (fx->>'replay')::numeric / 100 else .25 end;
   acc := case when p_asked > 0 then p_correct::numeric / p_asked else 0 end;
   lost := p_lost::numeric / p_total;
   if p_won then v_stars := public.stars_for(lost, acc); end if;
@@ -296,9 +391,9 @@ begin
     if p_won then
       old := coalesce((obj->'stars'->>b.idx::text)::int, 0);
       obj := jsonb_set(obj, array['stars', b.idx::text], to_jsonb(greatest(old, v_stars)), true);
-      if L.boss then v_cm := mul * (case when v_stars > old then 1 else .25 end);
+      if L.boss then v_cm := mul * (case when v_stars > old then 1 else rep end);
       else v_gold := round(mul * (case when v_stars > old then public.loot_gold(v_stars) - (case when old > 0 then public.loot_gold(old) * .75 else 0 end)
-                                  else public.loot_gold(v_stars) * .25 end)); end if;
+                                  else public.loot_gold(v_stars) * rep end)); end if;
       select max(idx) into maxidx from public.cat_levels where campaign = b.campaign;
       nxt := b.idx + 2;
       if b.idx < maxidx and coalesce((obj->>'unl')::int, 1) < nxt then obj := jsonb_set(obj, '{unl}', to_jsonb(nxt), true); end if;
@@ -312,6 +407,25 @@ begin
     if b.campaign = 'loot' then s.loot := obj; else s.nauka := s.nauka || jsonb_build_object(ex, obj); end if;
   end if;
 
+  -- artefakty gildii
+  base := v_gold + ggold;
+  if fx ? 'guild' then
+    if p_won and b.campaign <> 'endless' and not coalesce(L.boss, false) then v_gold := round(v_gold * (1 + public._gv(fx, 'battle_pct') / 100)); end if;
+    if p_won and fx ? 'daily_mul' and coalesce(s.stats->>'gday', '') <> current_date::text then
+      v_gold := round(v_gold * public._gv(fx, 'daily_mul') / 100);
+      if v_cm is not null then v_cm := v_cm * public._gv(fx, 'daily_mul') / 100; end if;
+      s.stats := jsonb_set(coalesce(s.stats, '{}'::jsonb), '{gday}', to_jsonb(current_date::text), true); daily := true;
+    end if;
+    extra := floor(p_correct * public._gv(fx, 'per10') / 10) + p_sunk * public._gv(fx, 'sunk_add')
+           + (case when not p_won and p_asked >= 5 then public._gv(fx, 'loss_add') else 0 end);
+    ggold := (20 + public._gv(fx, 'golden_add')) * p_golden;
+    if v_cm is not null then v_cm := v_cm * (1 + public._gv(fx, 'chest_pct') / 100); end if;
+    mp := 1 + public._gv(fx, 'member_pct') * public._gv(fx, 'members') / 100;
+    total := round((v_gold + extra + ggold) * mp);
+    if v_cm is not null then v_cm := round(v_cm * mp, 4); end if;
+    gbonus := total - base;
+    v_gold := total - ggold;
+  end if;
   s.gold := s.gold + v_gold + ggold; s.gold_earned := s.gold_earned + v_gold + ggold;
   s.stats := public._stat_add(s.stats, 'battles', 1);
   if p_won then s.stats := public._stat_add(s.stats, 'wins', 1); end if;
@@ -326,8 +440,12 @@ begin
   update public.battles set finished_at = now(), won = p_won, asked = p_asked, correct = p_correct, stars = v_stars, gold = v_gold + ggold,
     chest_mul = v_cm where id = p_id;
   newach := public._check_ach(u);
+  gach := public._gadd(u, jsonb_build_object('battles', 1, 'wins', p_won::int, 'asked', p_asked, 'correct', p_correct, 'golden', p_golden,
+    'sunk', p_sunk, 'flawless', (p_won and p_lost = 0)::int, 'bosses', (p_won and coalesce(L.boss, false))::int,
+    'stars3', (v_stars = 3)::int, 'endless', (p_won and b.campaign = 'endless')::int));
+  if p_won and coalesce(L.boss, false) then gdrop := public._gdrop(u); end if;
   return jsonb_build_object('stars', v_stars, 'gold', v_gold, 'golden_gold', ggold, 'chest', v_cm is not null, 'chest_mul', v_cm,
-    'reward', reward, 'ach', to_jsonb(newach), 'state', public._state_json(u));
+    'reward', reward, 'ach', to_jsonb(newach), 'guild_bonus', gbonus, 'daily', daily, 'gach', to_jsonb(gach), 'gdrop', gdrop, 'state', public._state_json(u));
 end $$;
 
 create or replace function public.open_chest(p_id uuid) returns jsonb
@@ -369,7 +487,7 @@ end $$;
 
 create or replace function public.finish_quiz(p_id uuid, p_asked int, p_correct int, p_golden int default 0) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare u uuid := public._me(); q public.quizzes; n int; g int; dur numeric; st jsonb; newach text[];
+declare u uuid := public._me(); q public.quizzes; n int; g int; dur numeric; st jsonb; newach text[]; fx jsonb; base int; gach text[];
 begin
   select * into q from public.quizzes where id = p_id and user_id = u for update;
   if not found then raise exception 'no_quiz'; end if;
@@ -379,7 +497,12 @@ begin
   if p_golden < 0 or p_golden > least(p_correct, 1 + p_asked/10) then raise exception 'bad_golden'; end if;
   dur := extract(epoch from now() - q.started_at);
   if dur < p_asked * 1.5 then raise exception 'too_fast'; end if;
-  g := round(p_correct * .75) + 20 * p_golden;
+  g := round(p_correct * .75) + 20 * p_golden; base := g;
+  fx := public._gfx(u);
+  if fx ? 'guild' then
+    g := round((round(p_correct * .75) + (20 + public._gv(fx, 'golden_add')) * p_golden) * (1 + public._gv(fx, 'quiz_pct') / 100)
+               * (1 + public._gv(fx, 'member_pct') * public._gv(fx, 'members') / 100));
+  end if;
   select stats into st from public.state where user_id = u for update;
   st := public._stat_add(st, 'quiz_asked', p_asked);
   st := public._stat_add(st, 'quiz_correct', p_correct);
@@ -387,7 +510,8 @@ begin
   update public.state set gold = gold + g, gold_earned = gold_earned + g, stats = st, rev = rev + 1, updated_at = now() where user_id = u;
   update public.quizzes set finished_at = now(), asked = p_asked, correct = p_correct, golden = p_golden, gold = g where id = p_id;
   newach := public._check_ach(u);
-  return jsonb_build_object('gold', g, 'ach', to_jsonb(newach), 'state', public._state_json(u));
+  gach := public._gadd(u, jsonb_build_object('quizzes', 1, 'asked', p_asked, 'correct', p_correct, 'golden', p_golden));
+  return jsonb_build_object('gold', g, 'guild_bonus', g - base, 'ach', to_jsonb(newach), 'gach', to_jsonb(gach), 'state', public._state_json(u));
 end $$;
 
 create or replace function public.mark_read(p_exam text, p_group int) returns jsonb
@@ -500,25 +624,163 @@ begin
   return true;
 end $$;
 
--- ranking: tylko zapis legit (tabela state); piaskownica nigdy tu nie trafia
-create or replace function public.get_leaderboard(p_sort text default 'stars', p_limit int default 50)
-returns table(rank bigint, user_id uuid, nick text, emblem text, avatar_v int, stars int, gold_earned bigint, accuracy numeric, wins int, battles int, ach int)
+-- ranking: tylko zapis legit (tabela state); piaskownica nigdy tu nie trafia. Liczą się wygrane i skuteczność.
+create or replace function public.get_ranking(p_sort text default 'wins', p_limit int default 50)
+returns table(rank bigint, user_id uuid, nick text, emblem text, avatar_v int, stars int, accuracy numeric, wins int, battles int, ach int, guild text, banner jsonb)
 language sql stable security definer set search_path = public as $$
   with b as (
-    select p.id, p.nick, p.emblem, p.avatar_v, public._total_stars(s) as stars, s.gold_earned,
+    select p.id, p.nick, p.emblem, p.avatar_v, public._total_stars(s) as stars,
       round(100.0 * coalesce((s.stats->>'correct')::numeric,0) / greatest(1, coalesce((s.stats->>'asked')::numeric,0)), 1) as accuracy,
       coalesce((s.stats->>'wins')::int,0) as wins, coalesce((s.stats->>'battles')::int,0) as battles,
       (select count(*)::int from public.achievements a where a.user_id = p.id) as ach,
-      coalesce((s.stats->>'asked')::int,0) as asked
+      coalesce((s.stats->>'asked')::int,0) as asked, g.name as guild, g.banner
     from public.profiles p join public.state s on s.user_id = p.id
+    left join public.guild_members gm on gm.user_id = p.id left join public.guilds g on g.id = gm.guild_id
   ), r as (
     select *, row_number() over (order by
-      case p_sort when 'gold' then gold_earned::numeric when 'accuracy' then case when asked >= 50 then accuracy else -1 end
-                  when 'ach' then ach::numeric else stars::numeric end desc, gold_earned desc, nick) as rk
-    from b where battles > 0 or gold_earned > 0
+      case p_sort when 'accuracy' then case when asked >= 50 then accuracy else -1 end
+                  when 'stars' then stars::numeric when 'ach' then ach::numeric else wins::numeric end desc,
+      wins desc, accuracy desc, nick) as rk
+    from b where battles > 0 or asked > 0
   )
-  select rk, id, nick, emblem, avatar_v, stars, gold_earned, accuracy, wins, battles, ach from r
+  select rk, id, nick, emblem, avatar_v, stars, accuracy, wins, battles, ach, guild, banner from r
   where rk <= greatest(1, least(p_limit, 200)) or id = auth.uid()
+  order by rk
+$$;
+
+-- ---------- Gildie: API ----------
+create or replace function public._gcode() returns text language plpgsql volatile set search_path = public as $$
+declare a text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; r text;
+begin
+  loop
+    r := '';
+    for i in 1..6 loop r := r || substr(a, 1 + floor(random() * length(a))::int, 1); end loop;
+    exit when not exists(select 1 from public.guilds where code = r);
+  end loop;
+  return r;
+end $$;
+
+create or replace function public._gbanner_ok(b jsonb) returns boolean language sql immutable set search_path = public as $$
+  select coalesce(jsonb_typeof(b) = 'object' and octet_length(b::text) < 400
+    and (b->>'s') = any(array['rect','swallow','pennant','tongue'])
+    and (b->>'d') = any(array['plain','fess','pale','cross','bend','chequy','chevron','saltire','quarterly','bordure'])
+    and (b->>'c1') ~ '^[a-z]{2,12}$' and (b->>'c2') ~ '^[a-z]{2,12}$' and (b->>'cc') ~ '^[a-z]{2,12}$'
+    and (b->>'e') ~ '^[a-z]{2,12}$', false) $$;
+
+create or replace function public._gname_ok(n text) returns boolean language sql immutable set search_path = public as $$
+  select char_length(n) between 3 and 24 and n ~ '^[[:alnum:]ĄĆĘŁŃÓŚŹŻąćęłńóśźż][[:alnum:]ĄĆĘŁŃÓŚŹŻąćęłńóśźż _.''-]*$' $$;
+
+create or replace function public._guild_json(g uuid, me uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', gg.id, 'name', gg.name, 'banner', gg.banner, 'leader', gg.leader, 'stats', gg.stats, 'created_at', gg.created_at,
+    'code', case when exists(select 1 from public.guild_members x where x.guild_id = gg.id and x.user_id = me) then gg.code end,
+    'members', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nick', p.nick, 'emblem', p.emblem, 'avatar_v', p.avatar_v, 'joined_at', m.joined_at,
+         'wins', coalesce((s.stats->>'wins')::int, 0), 'asked', coalesce((s.stats->>'asked')::int, 0), 'correct', coalesce((s.stats->>'correct')::int, 0))
+         order by m.joined_at)
+       from public.guild_members m join public.profiles p on p.id = m.user_id join public.state s on s.user_id = m.user_id
+       where m.guild_id = gg.id), '[]'::jsonb),
+    'ach', coalesce((select jsonb_object_agg(a.key, jsonb_build_object('t', a.tier, 'b', a.base)) from public.guild_ach a where a.guild_id = gg.id), '{}'::jsonb))
+  from public.guilds gg where gg.id = g $$;
+
+create or replace function public.guild_get() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  select guild_id into g from public.guild_members where user_id = u;
+  if g is null then return null; end if;
+  return public._guild_json(g, u);
+end $$;
+
+create or replace function public.guild_create(p_name text, p_banner jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  if exists(select 1 from public.guild_members where user_id = u) then raise exception 'in_guild'; end if;
+  p_name := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+  if not public._gname_ok(p_name) then raise exception 'bad_gname'; end if;
+  if exists(select 1 from public.guilds where lower(name) = lower(p_name)) then raise exception 'gname_taken'; end if;
+  if not public._gbanner_ok(p_banner) then raise exception 'bad_banner'; end if;
+  insert into public.guilds(name, code, banner, leader) values (p_name, public._gcode(), p_banner, u) returning id into g;
+  insert into public.guild_members(user_id, guild_id) values (u, g);
+  return public._guild_json(g, u);
+end $$;
+
+create or replace function public.guild_join(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  if exists(select 1 from public.guild_members where user_id = u) then raise exception 'in_guild'; end if;
+  select id into g from public.guilds where code = upper(btrim(coalesce(p_code, ''))) for update;
+  if g is null then raise exception 'bad_code'; end if;
+  if (select count(*) from public.guild_members where guild_id = g) >= 5 then raise exception 'guild_full'; end if;
+  insert into public.guild_members(user_id, guild_id) values (u, g);
+  return public._guild_json(g, u);
+end $$;
+
+create or replace function public.guild_leave() returns boolean
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid; nl uuid;
+begin
+  select guild_id into g from public.guild_members where user_id = u;
+  if g is null then return false; end if;
+  perform 1 from public.guilds where id = g for update;
+  delete from public.guild_members where user_id = u;
+  select user_id into nl from public.guild_members where guild_id = g order by joined_at limit 1;
+  if nl is null then delete from public.guilds where id = g;
+  else update public.guilds set leader = nl where id = g and (leader is null or leader = u); end if;
+  return true;
+end $$;
+
+create or replace function public.guild_kick(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  select m.guild_id into g from public.guild_members m join public.guilds gg on gg.id = m.guild_id where m.user_id = u and gg.leader = u;
+  if g is null then raise exception 'not_leader'; end if;
+  if p_user = u then raise exception 'bad_kick'; end if;
+  delete from public.guild_members where user_id = p_user and guild_id = g;
+  if not found then raise exception 'bad_kick'; end if;
+  return public._guild_json(g, u);
+end $$;
+
+create or replace function public.guild_update(p_name text default null, p_banner jsonb default null, p_new_code boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := public._me(); g uuid;
+begin
+  select m.guild_id into g from public.guild_members m join public.guilds gg on gg.id = m.guild_id where m.user_id = u and gg.leader = u;
+  if g is null then raise exception 'not_leader'; end if;
+  if p_name is not null then
+    p_name := btrim(regexp_replace(p_name, '\s+', ' ', 'g'));
+    if not public._gname_ok(p_name) then raise exception 'bad_gname'; end if;
+    if exists(select 1 from public.guilds where lower(name) = lower(p_name) and id <> g) then raise exception 'gname_taken'; end if;
+    update public.guilds set name = p_name where id = g;
+  end if;
+  if p_banner is not null then
+    if not public._gbanner_ok(p_banner) then raise exception 'bad_banner'; end if;
+    update public.guilds set banner = p_banner where id = g;
+  end if;
+  if p_new_code then update public.guilds set code = public._gcode() where id = g; end if;
+  return public._guild_json(g, u);
+end $$;
+
+create or replace function public.get_guild_leaderboard(p_sort text default 'wins', p_limit int default 50)
+returns table(rank bigint, id uuid, name text, banner jsonb, members int, wins int, accuracy numeric, arts int, mine boolean)
+language sql stable security definer set search_path = public as $$
+  with b as (
+    select g.id, g.name, g.banner,
+      (select count(*)::int from public.guild_members m where m.guild_id = g.id) as members,
+      coalesce((g.stats->>'wins')::int, 0) as wins, coalesce((g.stats->>'asked')::int, 0) as asked,
+      round(100.0 * coalesce((g.stats->>'correct')::numeric, 0) / greatest(1, coalesce((g.stats->>'asked')::numeric, 0)), 1) as accuracy,
+      coalesce((select sum(a.tier)::int from public.guild_ach a where a.guild_id = g.id), 0) as arts,
+      exists(select 1 from public.guild_members m where m.guild_id = g.id and m.user_id = auth.uid()) as mine
+    from public.guilds g
+  ), r as (
+    select *, row_number() over (order by
+      case p_sort when 'accuracy' then case when asked >= 100 then accuracy else -1 end when 'arts' then arts::numeric else wins::numeric end desc,
+      wins desc, accuracy desc, name) as rk
+    from b
+  )
+  select rk, id, name, banner, members, wins, accuracy, arts, mine from r
+  where rk <= greatest(1, least(p_limit, 200)) or mine
   order by rk
 $$;
 
@@ -564,9 +826,11 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on function public.load_state(), public.start_battle(text,int,int), public.finish_battle(uuid,boolean,int,int,int,int,int,int,int),
   public.open_chest(uuid), public.start_quiz(text), public.finish_quiz(uuid,int,int,int), public.mark_read(text,int),
   public.finish_nied(text,int,int,int), public.buy_skin(text), public.set_equip(text,text), public.set_prefs(jsonb),
-  public.set_profile(text,text), public.set_avatar(boolean), public.get_leaderboard(text,int), public.sandbox_get(), public.sandbox_set(jsonb),
-  public.admin_players(), public.admin_reset_progress(uuid), public.admin_set_password(uuid,text) to authenticated;
-grant execute on function public.get_leaderboard(text,int), public.login_taken(text) to anon, authenticated;
+  public.set_profile(text,text), public.set_avatar(boolean), public.get_ranking(text,int), public.sandbox_get(), public.sandbox_set(jsonb),
+  public.admin_players(), public.admin_reset_progress(uuid), public.admin_set_password(uuid,text),
+  public.guild_get(), public.guild_create(text,jsonb), public.guild_join(text), public.guild_leave(), public.guild_kick(uuid),
+  public.guild_update(text,jsonb,boolean), public.get_guild_leaderboard(text,int) to authenticated;
+grant execute on function public.get_ranking(text,int), public.get_guild_leaderboard(text,int), public.login_taken(text) to anon, authenticated;
 grant execute on function public.loot_gold(int), public.stars_for(numeric,numeric) to anon, authenticated;
 
 -- ---------- Zdjęcia profilowe (Supabase Storage) ----------
@@ -682,3 +946,15 @@ insert into public.cat_skins(id,rar,price,name) values ('smola','c',2500,'Smolny
  on conflict (id) do update set rar=excluded.rar, price=excluded.price, name=excluded.name;
 insert into public.cat_ach(key,name,info,ord) values ('first_blood','Pierwsza krew','Wygraj pierwszą bitwę',0),('wins10','Kapitan','Wygraj 10 bitew',1),('wins50','Admirał','Wygraj 50 bitew',2),('sunk100','Postrach mórz','Zatop 100 okrętów wroga',3),('flawless','Bez draśnięcia','Wygraj bitwę bez straty statku',4),('streak10','Seria dziesięciu','10 dobrych odpowiedzi z rzędu w bitwie',5),('golden10','Złota rączka','Odpowiedz na 10 złotych pytań',6),('correct250','Pilny uczeń','250 poprawnych odpowiedzi',7),('correct1000','Kujon','1000 poprawnych odpowiedzi',8),('stars3x10','Perfekcjonista','10 poziomów na 3★',9),('loot_done','Król Piratów','Ukończ całe Łupienie',10),('endless5','Łowca eskadr','Pokonaj 5 eskadr bez końca',11),('endless20','Niezatapialny','Pokonaj 20 eskadr bez końca',12),('skins5','Kolekcjoner','Zdobądź 5 skinów',13),('skin_hist','Skarb historii','Zdobądź skin historyczny',14),('quiz10','Mól książkowy','Ukończ 10 quizów',15),('rich','Bogacz','Zarób łącznie 5000 dublonów',16),('sniper','Snajper','Celność ≥90% przy min. 200 pytaniach',17),('nauka:prawo','Mistrz: Prawo','Ukończ całą Naukę: Prawo',18),('nauka:finanse','Mistrz: Finanse','Ukończ całą Naukę: Finanse',19)
  on conflict (key) do update set name=excluded.name, info=excluded.info, ord=excluded.ord;
+insert into public.cat_gart(key,ord,name,ach,stat,thr,eff,val,info) values
+('kompas',1,'Kompas nawigatora','Zwycięska flota','wins','{100,400}','battle_pct','{5,10,15}','Zwykłe bitwy dają +{v}% dublonów'),
+('kielich',2,'Kielich mędrca','Mądre głowy','correct','{1500,6000}','per10','{2,4,7}','+{v} dublonów za każde 10 dobrych odpowiedzi w bitwie'),
+('moneta',3,'Złota moneta Azteków','Złota gorączka','golden','{40,150}','golden_add','{5,10,20}','Złote pytanie daje +{v} dublonów więcej'),
+('klucz',4,'Klucz do skarbca','Pogromcy bossów','bosses','{25,100}','chest_pct','{10,20,35}','Skrzynie są większe o {v}%'),
+('klepsydra',5,'Klepsydra uczonego','Biblioteka','quizzes','{25,100}','quiz_pct','{20,40,75}','Quiz daje +{v}% dublonów'),
+('roza',6,'Róża wiatrów','Perfekcjoniści','stars3','{50,200}','replay','{35,45,60}','Powtórka pokonanego poziomu daje {v}% łupu zamiast 25%'),
+('kotwica',7,'Kotwica','Stare wilki morskie','battles','{200,800}','loss_add','{5,10,20}','Przegrana bitwa (min. 5 pytań) daje {v} dublonów pocieszenia'),
+('mapa',8,'Mapa skarbów','Postrach mórz','sunk','{500,2000}','daily_mul','{150,200,250}','Pierwsza wygrana dnia daje ×{x} łupu'),
+('luneta',9,'Luneta kapitana','Bez draśnięcia','flawless','{25,100}','sunk_add','{1,2,3}','+{v} dublonów za każdy zatopiony okręt wroga'),
+('sztandar',10,'Sztandar admirała','Łowcy eskadr','endless','{20,60}','member_pct','{1,2,3}','+{v}% wszystkich dublonów za każdego członka gildii')
+ on conflict (key) do update set ord=excluded.ord, name=excluded.name, ach=excluded.ach, stat=excluded.stat, thr=excluded.thr, eff=excluded.eff, val=excluded.val, info=excluded.info;
