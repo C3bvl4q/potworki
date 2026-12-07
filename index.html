@@ -448,6 +448,7 @@ a.card.chart:hover .cboss .bframe{transform:scale(1.05)}.cboss .bframe{transitio
 .smark .bship>svg,.smark .mship>svg{animation:bobh 4.2s ease-in-out infinite;will-change:transform}.smark .mn .mship>svg{animation-duration:5.1s}
 @keyframes bobh{0%,100%{transform:none}30%{transform:translateY(-1.6px) rotate(-1deg)}65%{transform:translateY(.6px) rotate(.6deg)}}
 @media (pointer:coarse),(prefers-reduced-motion:reduce){.smark .bship>svg,.smark .mship>svg{animation:none}}
+.chestbig.small svg{filter:grayscale(.75) sepia(.35) brightness(.82) contrast(.95);transform:scale(.78)}
 .gbtn .banner.mini{margin:-6px 8px -6px -4px}.banner{display:block;flex:none;overflow:visible}.banner.mini{display:inline-block;vertical-align:middle}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;margin-bottom:20px}
 .bned{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;margin:4px 0 8px}.bnprev{position:sticky;top:12px;padding:10px 14px 4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--gold) 18%,var(--card)),var(--card));border:1px solid var(--line)}
@@ -1673,13 +1674,13 @@ function battle(s,e,cfg,me){
   });
  };
  const over=win=>{
-  B.turn='over';B.fog=null;const acc=B.asked?B.good/B.asked:0,lost=B.me.ships.filter(x=>x.sunk).length/B.me.ships.length;let stars=0,extra='',reward=null;
+  B.turn='over';B.fog=null;const acc=B.asked?B.good/B.asked:0,lost=B.me.ships.filter(x=>x.sunk).length/B.me.ships.length;let stars=0,extra='',reward=null,smallG=null;
   const lv=cfg.level,SP=cfg.sp,nx=SP?SP.list[lv+1]:null;let gold=0,chest=false,chestMul=1;
   if(win&&(SP||cfg.esq))stars=starsFor(lost,acc);
   if(SP){campZoom={mode:SP.mode,a:LV.act};if(win){const C=SP.prog,old=C.stars[lv]||0;C.stars[lv]=Math.max(old,stars);
     const mul=SP.mode==='nauka'?3:1;
     if(LV.boss){chest=true;chestMul=mul*(stars>old?1:.25)}
-    else{gold=Math.round(mul*(stars>old?lootGold(stars)-(old?lootGold(old)*.75:0):lootGold(stars)*.25));store.gold=(store.gold||0)+gold}
+    else{chest=true;smallG=Math.round(mul*(stars>old?lootGold(stars)-(old?lootGold(old)*.75:0):lootGold(stars)*.25))}
     if(nx&&C.unl<lv+2){C.unl=lv+2;extra=`Na horyzoncie: ${SP.mode==='nauka'?nx.t+' ('+nx.n+')':nx.n}${nx.boss?(nx.final?' — FINAŁOWY BOSS':' — BOSS'):''}.${nx.unlock?` W tym rozdziale dostajesz nową broń: ${WEAP[nx.unlock].name}.`:''}`}
     if(!nx&&LV.final!==undefined){const rid=SP.mode==='loot'?'r_loot':'r_'+s.id;if(SKINS.find(k=>k.id===rid)&&!(store.skins||[]).includes(rid)){store.skins=[...(store.skins||[]),rid];reward=SKINS.find(k=>k.id===rid)}}}}
   else if(cfg.esq){if(win){chest=true;chestMul=1+cfg.esq.lvl*.15;const E=LG().endless;E.won++;E.sq=E.sq.filter(q=>q.id!==cfg.esq.id);campZoom=null}}
@@ -1688,7 +1689,7 @@ function battle(s,e,cfg,me){
   B.fin=B.srv?Acc.finishBattle(B.srv,{won:!!win,asked:B.asked,correct:B.good,lost:B.me.ships.filter(x=>x.sunk).length,total:B.me.ships.length,golden:GOLDEN,sunk:B.foe.ships.filter(x=>x.sunk).length,streak:B.maxStreak}):null;
   timer=setTimeout(()=>{
    const m=$('#mbox');m.classList.remove('def');$('#modal').hidden=false;
-   if(chest&&win){openChest(m,stars,mm=>{mm.querySelector('.btns')?.remove();mm.insertAdjacentHTML('beforeend','<div class="btns"><button class="btn pri" id="chok">Dalej</button></div>');$('#chok').onclick=summary},chestMul,B.fin);return}
+   if(chest&&win){openChest(m,stars,mm=>{mm.querySelector('.btns')?.remove();mm.insertAdjacentHTML('beforeend','<div class="btns"><button class="btn pri" id="chok">Dalej</button></div>');$('#chok').onclick=summary},chestMul,B.fin,smallG);return}
    summary()},900);
   const summary=()=>{const m=$('#mbox');
    m.innerHTML=`${LV?`<div class="foeline">${portrait(LV.p,84,LV.nat,LV.n)}<p class="qmeta" style="margin:0">${esc(LV.n)}<br>${win?(LV.final?'„Niemożliwe… cała flota na dnie!”':'„Przeklęty pirat… jeszcze się spotkamy!”'):'„Do kajdan z nim. Szubienica czeka w porcie!”'}</p></div>`:`<p class="qmeta">${esc(cfg.title)} · koniec bitwy</p>`}
@@ -2115,21 +2116,23 @@ function chestSVG(open){const H=(x0,y0,x1,y1,st,ang=1)=>{let p='';for(let x=x0;x
  <path class="wsh au lock" d="M27.5 30h9v10.5l-4.5 3-4.5-3z"/><path class="ln" d="M29 32h6"/><circle class="kh" cx="32" cy="34.6" r="1.3"/><path class="kh" d="M31.4 35.5h1.2l.4 3.2h-2z"/>
  ${lid}</svg>`}
 function lootGold(stars){return 6+3*stars}
-function openChest(m,stars,after,mul=1,srv=null){
- const G=Math.max(1,Math.round(2*lootGold(stars)*mul));
- m.innerHTML=`<p class="qmeta">Łup z okrętu flagowego</p><div class="chestbig">${chestSVG(false)}</div><p class="big" style="font-size:34px">Skrzynia</p><p class="note">1% szansy na losowy skin historyczny, 0,01% na dowolny inny. W przeciwnym razie: ${G} dublonów.</p><div class="btns"><button class="btn pri" id="opn">Otwórz skrzynię</button></div>`;
+function openChest(m,stars,after,mul=1,srv=null,smallG=null){
+ const small=smallG!=null,G=small?smallG:Math.max(1,Math.round(2*lootGold(stars)*mul)),k3=small?3:1,pct=v=>(v/k3).toLocaleString('pl-PL',{maximumSignificantDigits:2})+'%';
+ m.innerHTML=`<p class="qmeta">${small?'Łup z okrętu kapitana':'Łup z okrętu flagowego'}</p><div class="chestbig${small?' small':''}">${chestSVG(false)}</div><p class="big" style="font-size:34px">${small?'Kufer kapitana':'Skrzynia'}</p>
+  <p class="note">W środku: <b>${G} dublonów</b>. Osobno losowane: ${pct(1)} na skin historyczny, ${pct(.01)} na dowolny inny${small&&ACC.guild?`, ${pct(1)} na artefakt gildii`:''}${small?' (kufer: szanse ⅓ skrzyni bossa)':''}. Przy wielkim farcie może wypaść kilka rzeczy naraz.</p><div class="btns"><button class="btn pri" id="opn">Otwórz ${small?'kufer':'skrzynię'}</button></div>`;
+ const show=(x,box)=>{const ks=(x.skins||(x.skin?[x.skin]:[])).map(id=>SKINS.find(z=>z.id===id)).filter(Boolean),ga=x.gdrop?GART.find(a=>a[0]===x.gdrop):null;let msg='';
+  if(x.queued)msg=`<p class="big" style="font-size:30px">${small?'Kufer':'Skrzynia'} czeka</p><p>Brak połączenia — otworzy się sama, gdy wróci sieć, a łup trafi na konto.</p>`;
+  else{if(ks.length||ga)msg+=`<p class="big" style="font-size:38px;color:var(--blood)">${ks.length+(ga?1:0)>1?'PODWÓJNY FART!':ks.length?'SKIN!':'ARTEFAKT!'}</p>`;
+   ks.forEach(k=>{msg+=`<div class="skprev" style="max-width:200px;margin:0 auto">${myShipSVG(`sk skin-${k.id}${k.fx?' fx-'+k.fx:''}`,k.model)}</div><p>W ${small?'kufrze':'skrzyni'} leży <b>${esc(k.n)}</b> (${RAR[k.rar][0]}). Załóż go w Kryjówce.</p>`});
+   if(ga)msg+=`<div style="display:grid;justify-items:center">${artSVG(ga[0],1,84)}</div><p>Artefakt gildii: <b>${esc(ga[1])}</b> — ${esc(gartLine(ga,1))}. Działa dla całej gildii.</p>`;
+   msg+=`<p class="big" style="font-size:${ks.length||ga?26:38}px">+${x.gold} ⚜</p><p>Masz już <b>${(store.gold||0).toLocaleString('pl-PL')}</b> dublonów.</p>`}
+  box.classList.remove('shake');box.innerHTML=chestSVG(true);m.querySelector('#opn').closest('.btns').insertAdjacentHTML('beforebegin',msg);m.querySelector('#opn').remove();after(m)};
  $('#opn').onclick=()=>{const box=m.querySelector('.chestbig');box.classList.add('shake');$('#opn').disabled=true;
-  if(srv){const t0=Date.now();Acc.openChest(srv).then(x=>{const show=()=>{let msg;const k=x&&x.skin?SKINS.find(z=>z.id===x.skin):null;
-    if(x&&x.queued)msg=`<p class="big" style="font-size:30px">Skrzynia czeka</p><p>Brak połączenia — otworzy się sama, gdy wróci sieć, a łup trafi na konto.</p>`;
-    else if(k)msg=`<p class="big" style="font-size:38px;color:var(--blood)">SKIN!</p><div class="skprev" style="max-width:220px;margin:0 auto">${myShipSVG(`sk skin-${k.id}${k.fx?' fx-'+k.fx:''}`,k.model)}</div><p>W skrzyni leży <b>${esc(k.n)}</b> (${RAR[k.rar][0]}). Załóż go w Kryjówce.</p>`;
-    else msg=`<p class="big" style="font-size:38px">+${x.gold} ⚜</p><p>Same dublony. Masz już <b>${(store.gold||0).toLocaleString('pl-PL')}</b>.</p>`;
-    box.classList.remove('shake');box.innerHTML=chestSVG(true);m.querySelector('#opn').closest('.btns').insertAdjacentHTML('beforebegin',msg);m.querySelector('#opn').remove();after(m)};setTimeout(show,Math.max(0,1100-(Date.now()-t0)))})
+  if(srv){const t0=Date.now();Acc.openChest(srv).then(x=>setTimeout(()=>show(x||{gold:0},box),Math.max(0,1100-(Date.now()-t0))))
    .catch(er=>{box.classList.remove('shake');m.querySelector('#opn').closest('.btns').insertAdjacentHTML('beforebegin',`<p>${esc(errText(er))}</p>`);m.querySelector('#opn').remove();after(m)});return}
-  setTimeout(()=>{const owned=store.skins||[],hist=SKINS.filter(k=>k.rar==='h'&&!owned.includes(k.id)),other=SKINS.filter(k=>k.rar!=='h'&&k.rar!=='q'&&!owned.includes(k.id)),x=Math.random();let msg,k=null;
-   if(x<.01&&hist.length)k=rnd(hist);else if(x<.0101&&other.length)k=rnd(other);
-   if(k){store.skins=[...owned,k.id];msg=`<p class="big" style="font-size:38px;color:var(--blood)">SKIN!</p><div class="skprev" style="max-width:220px;margin:0 auto">${myShipSVG(`sk skin-${k.id}${k.fx?' fx-'+k.fx:''}`,k.model)}</div><p>W skrzyni leży <b>${esc(k.n)}</b> (${RAR[k.rar][0]}). Załóż go w Kryjówce.</p>`}
-   else{store.gold=(store.gold||0)+G;msg=`<p class="big" style="font-size:38px">+${G} ⚜</p><p>Same dublony. Masz już <b>${store.gold.toLocaleString('pl-PL')}</b>.</p>`}
-   save();box.classList.remove('shake');box.innerHTML=chestSVG(true);m.querySelector('#opn').closest('.btns').insertAdjacentHTML('beforebegin',msg);m.querySelector('#opn').remove();after(m)},1100)}}
+  setTimeout(()=>{const owned=store.skins||[],got=[],roll=(p,pool)=>{if(Math.random()<p/k3&&pool.length){const k=rnd(pool);got.push(k.id);owned.push(k.id)}};
+   roll(.01,SKINS.filter(k=>k.rar==='h'&&!owned.includes(k.id)));roll(.0001,SKINS.filter(k=>k.rar!=='h'&&k.rar!=='q'&&!owned.includes(k.id)));
+   store.skins=[...owned];store.gold=(store.gold||0)+G;save();show({gold:G,skins:got},box)},1100)}}
 function devMenu(s,e,r,onClose){
  if(!ACC.sandbox){toast('Narzędzia dev działają tylko w Piaskownicy.');return}
  const m=$('#mbox');m.classList.remove('def');m.classList.add('shop','devm');$('#modal').hidden=false;

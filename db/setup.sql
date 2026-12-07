@@ -65,6 +65,8 @@ create table if not exists public.battles(
   chest_mul numeric, chest_opened boolean not null default false, chest_gold int, chest_skin text
 );
 create index if not exists battles_user_idx on public.battles(user_id, started_at desc);
+alter table public.battles add column if not exists chest_kind text;   -- 'small' = kufer kapitana
+alter table public.battles add column if not exists chest_base int;    -- dublony w kufrze kapitana
 
 create table if not exists public.quizzes(
   id uuid primary key default gen_random_uuid(),
@@ -364,7 +366,7 @@ language plpgsql security definer set search_path = public as $$
 declare u uuid := public._me(); b public.battles; s public.state; L public.cat_levels; dur numeric; acc numeric; lost numeric;
   v_stars int := 0; old int; mul numeric; v_gold int := 0; ggold int := 0; v_cm numeric; reward text; ex text; obj jsonb;
   nxt int; maxidx int; subj text; newach text[]; n int := 12; foe int := 20;
-  fx jsonb; rep numeric; base int; extra int := 0; mp numeric; total int; gbonus int := 0; daily boolean := false; gach text[]; gdrop text;
+  fx jsonb; rep numeric; base int; extra int := 0; mp numeric; total int; gbonus int := 0; daily boolean := false; gach text[]; gdrop text; chest_small int;
 begin
   select * into b from public.battles where id = p_id and user_id = u for update;
   if not found then raise exception 'no_battle'; end if;
@@ -429,6 +431,8 @@ begin
     gbonus := total - base;
     v_gold := total - ggold;
   end if;
+  -- zwykły kapitan: dublony idą do małego kufra (otwiera się jak skrzynia bossa)
+  if p_won and b.campaign <> 'endless' and not coalesce(L.boss, false) then chest_small := v_gold; v_gold := 0; end if;
   s.gold := s.gold + v_gold + ggold; s.gold_earned := s.gold_earned + v_gold + ggold;
   s.stats := public._stat_add(s.stats, 'battles', 1);
   if p_won then s.stats := public._stat_add(s.stats, 'wins', 1); end if;
@@ -441,40 +445,47 @@ begin
   update public.state set gold = s.gold, gold_earned = s.gold_earned, skins = s.skins, nauka = s.nauka, loot = s.loot,
     endless_won = s.endless_won, stats = s.stats, rev = rev + 1, updated_at = now() where user_id = u;
   update public.battles set finished_at = now(), won = p_won, asked = p_asked, correct = p_correct, stars = v_stars, gold = v_gold + ggold,
-    chest_mul = v_cm where id = p_id;
+    chest_mul = case when chest_small is not null then 1 else v_cm end, chest_kind = case when chest_small is not null then 'small' end, chest_base = chest_small where id = p_id;
   newach := public._check_ach(u);
   gach := public._gadd(u, jsonb_build_object('battles', 1, 'wins', p_won::int, 'asked', p_asked, 'correct', p_correct, 'golden', p_golden,
     'sunk', p_sunk, 'flawless', (p_won and p_lost = 0)::int, 'bosses', (p_won and coalesce(L.boss, false))::int,
     'stars3', (v_stars = 3)::int, 'endless', (p_won and b.campaign = 'endless')::int));
   if p_won and coalesce(L.boss, false) then gdrop := public._gdrop(u); end if;
-  return jsonb_build_object('stars', v_stars, 'gold', v_gold, 'golden_gold', ggold, 'chest', v_cm is not null, 'chest_mul', v_cm,
+  return jsonb_build_object('stars', v_stars, 'gold', coalesce(chest_small, v_gold), 'golden_gold', ggold, 'chest', v_cm is not null or chest_small is not null, 'chest_mul', v_cm,
+    'chest_small', chest_small is not null, 'chest_gold', chest_small,
     'reward', reward, 'ach', to_jsonb(newach), 'guild_bonus', gbonus, 'daily', daily, 'gach', to_jsonb(gach), 'gdrop', gdrop, 'state', public._state_json(u));
 end $$;
 
 create or replace function public.open_chest(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare u uuid := public._me(); b public.battles; s public.state; g int; x double precision; sk text := null; newach text[];
+-- wszystko losuje się niezależnie: dublony zawsze + szansa na skin historyczny, dowolny skin i (kufer kapitana) artefakt gildii;
+-- kufer kapitana ma szanse podzielone przez 3
+declare u uuid := public._me(); b public.battles; s public.state; g int; m numeric; sk text; got text[] := '{}'; gd text := null; newach text[];
 begin
   select * into b from public.battles where id = p_id and user_id = u for update;
   if not found then raise exception 'no_battle'; end if;
   if b.finished_at is null or not coalesce(b.won,false) or b.chest_mul is null then raise exception 'no_chest'; end if;
   if b.chest_opened then raise exception 'already_opened'; end if;
   select * into s from public.state where user_id = u for update;
-  g := greatest(1, round(2 * public.loot_gold(coalesce(b.stars,1)) * b.chest_mul));
-  x := random();
-  if x < .01 then
+  m := case when b.chest_kind = 'small' then 1.0/3 else 1 end;
+  g := case when b.chest_kind = 'small' then greatest(0, coalesce(b.chest_base, 0)) else greatest(1, round(2 * public.loot_gold(coalesce(b.stars,1)) * b.chest_mul)) end;
+  if random() < .01 * m then
     select id into sk from public.cat_skins where rar = 'h' and not (id = any(s.skins)) order by random() limit 1;
-  elsif x < .0101 then
+    if sk is not null then got := got || sk; s.skins := s.skins || sk; end if;
+  end if;
+  sk := null;
+  if random() < .0001 * m then
     select id into sk from public.cat_skins where rar not in ('h','q') and not (id = any(s.skins)) order by random() limit 1;
+    if sk is not null then got := got || sk; s.skins := s.skins || sk; end if;
   end if;
-  if sk is not null then
-    update public.state set skins = skins || sk, rev = rev + 1, updated_at = now() where user_id = u; g := 0;
-  else
-    update public.state set gold = gold + g, gold_earned = gold_earned + g, rev = rev + 1, updated_at = now() where user_id = u;
+  update public.state set skins = s.skins, gold = gold + g, gold_earned = gold_earned + g, rev = rev + 1, updated_at = now() where user_id = u;
+  if b.chest_kind = 'small' then
+    perform set_config('powtorki.gdrop_p', (coalesce(nullif(current_setting('powtorki.gdrop_p', true), '')::numeric, 0.01) * m)::text, true);
+    gd := public._gdrop(u);
   end if;
-  update public.battles set chest_opened = true, chest_gold = g, chest_skin = sk where id = p_id;
+  update public.battles set chest_opened = true, chest_gold = g, chest_skin = got[1] where id = p_id;
   newach := public._check_ach(u);
-  return jsonb_build_object('skin', sk, 'gold', g, 'ach', to_jsonb(newach), 'state', public._state_json(u));
+  return jsonb_build_object('skin', got[1], 'skins', to_jsonb(got), 'gold', g, 'gdrop', gd, 'small', b.chest_kind = 'small', 'ach', to_jsonb(newach), 'state', public._state_json(u));
 end $$;
 
 create or replace function public.start_quiz(p_exam text) returns uuid
